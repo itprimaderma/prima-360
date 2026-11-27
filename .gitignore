@@ -1,0 +1,9 @@
+# Private data — never commit
+fixtures-private/
+*.pdf
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+*.traineddata

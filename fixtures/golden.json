@@ -1,0 +1,698 @@
+{
+  "_note": "Expected values per sample PDF (fixtures-private/<file>). No name/birth date here on purpose. Zones: [measured, ageGroup] or [measured, ageGroup, skinToneIndex]. Read by hand from the PDFs; verified by Paka on 2026-11-26.",
+  "1.pdf": {
+    "verified": true,
+    "measuredAt": "2025-05-16",
+    "gender": "female",
+    "skinAge": 26,
+    "rednessLevel": 3,
+    "acneLevel": 1,
+    "skinType": "dry",
+    "moisture": [18, 15, 21],
+    "skinToneLevel": 3,
+    "darkCircleLevel": 1,
+    "metrics": {
+      "pores": {
+        "avg": [27, 28],
+        "grade": "normal",
+        "zones": {
+          "A": [47, 37],
+          "B": [12, 22],
+          "G": [19, 26],
+          "H": [28, 26]
+        }
+      },
+      "wrinkles": {
+        "avg": [9, 14],
+        "grade": "good",
+        "zones": {
+          "A": [21, 19],
+          "C": [9, 10],
+          "D": [5, 10],
+          "E": [6, 18],
+          "F": [13, 18],
+          "I": [6, 10],
+          "J": [6, 10]
+        }
+      },
+      "hidden_wrinkles": {
+        "avg": [2, 7],
+        "grade": "good",
+        "zones": {
+          "A": [2, 11],
+          "E": [2, 4],
+          "F": [2, 4],
+          "G": [2, 8],
+          "H": [2, 8],
+          "I": [2, 7],
+          "J": [2, 7]
+        }
+      },
+      "pigmentation": {
+        "avg": [6, 16],
+        "grade": "good",
+        "zones": {
+          "A": [4, 11],
+          "B": [4, 20],
+          "E": [2, 15],
+          "F": [3, 15],
+          "G": [10, 18],
+          "H": [10, 18]
+        }
+      },
+      "melanin": {
+        "avg": [4, 13],
+        "grade": "good",
+        "zones": {
+          "A": [1, 14],
+          "B": [2, 18],
+          "E": [0, 9],
+          "F": [1, 9],
+          "G": [8, 15],
+          "H": [9, 15]
+        }
+      },
+      "red": {
+        "avg": [1, 4],
+        "grade": "good",
+        "zones": {
+          "A": [1, 2],
+          "B": [1, 6],
+          "E": [0, 2],
+          "F": [0, 2],
+          "G": [1, 6],
+          "H": [5, 6]
+        }
+      },
+      "brown": {
+        "avg": [4, 13],
+        "grade": "good",
+        "zones": {
+          "A": [3, 9],
+          "B": [4, 14],
+          "E": [2, 14],
+          "F": [3, 14],
+          "G": [9, 14],
+          "H": [5, 14]
+        }
+      },
+      "sebum": {
+        "avg": [2, 3],
+        "level": 1,
+        "zones": {
+          "A": [1, 3],
+          "B": [5, 6],
+          "G": [1, 2],
+          "H": [1, 2]
+        }
+      },
+      "porphyrin": {
+        "avg": [0, 2],
+        "grade": "good",
+        "zones": {
+          "A": [0, 2],
+          "B": [0, 4],
+          "G": [0, 1],
+          "H": [0, 1]
+        }
+      },
+      "skin_tone": {
+        "avg": [6, 3],
+        "grade": "bad",
+        "zones": {
+          "A": [9, 1, 46],
+          "B": [7, 3, 48],
+          "E": [10, 4, 45],
+          "F": [12, 4, 43],
+          "G": [0, 2, 55],
+          "H": [1, 2, 54]
+        }
+      },
+      "radiance": {
+        "avg": [41, 47],
+        "grade": "bad",
+        "zones": {
+          "A": [27, 42],
+          "G": [41, 50],
+          "H": [56, 50]
+        }
+      }
+    }
+  },
+  "2.pdf": {
+    "verified": true,
+    "measuredAt": "2025-11-13",
+    "gender": "female",
+    "skinAge": 24,
+    "rednessLevel": 2,
+    "acneLevel": 1,
+    "skinType": "normal",
+    "moisture": [14, 23, 4],
+    "skinToneLevel": 2,
+    "darkCircleLevel": 1,
+    "metrics": {
+      "pores": {
+        "avg": [23, 28],
+        "zones": {
+          "A": [43, 37],
+          "B": [9, 22],
+          "G": [14, 26],
+          "H": [26, 26]
+        },
+        "grade": "good"
+      },
+      "wrinkles": {
+        "avg": [8, 14],
+        "zones": {
+          "A": [23, 19],
+          "C": [10, 10],
+          "D": [7, 10],
+          "E": [3, 18],
+          "F": [7, 18],
+          "I": [3, 10],
+          "J": [3, 10]
+        },
+        "grade": "good"
+      },
+      "hidden_wrinkles": {
+        "avg": [5, 7],
+        "zones": {
+          "A": [2, 11],
+          "E": [8, 4],
+          "F": [7, 4],
+          "G": [6, 8],
+          "H": [5, 8],
+          "I": [2, 7],
+          "J": [2, 7]
+        },
+        "grade": "good"
+      },
+      "pigmentation": {
+        "avg": [6, 16],
+        "zones": {
+          "A": [5, 11],
+          "B": [6, 20],
+          "E": [2, 15],
+          "F": [5, 15],
+          "G": [6, 18],
+          "H": [11, 18]
+        },
+        "grade": "good"
+      },
+      "melanin": {
+        "avg": [2, 13],
+        "zones": {
+          "A": [1, 14],
+          "B": [5, 18],
+          "E": [0, 9],
+          "F": [1, 9],
+          "G": [2, 15],
+          "H": [1, 15]
+        },
+        "grade": "good"
+      },
+      "red": {
+        "avg": [1, 4],
+        "zones": {
+          "A": [1, 2],
+          "B": [1, 6],
+          "E": [0, 2],
+          "F": [1, 2],
+          "G": [1, 6],
+          "H": [3, 6]
+        },
+        "grade": "good"
+      },
+      "brown": {
+        "avg": [5, 13],
+        "zones": {
+          "A": [5, 9],
+          "B": [5, 14],
+          "E": [2, 14],
+          "F": [3, 14],
+          "G": [5, 14],
+          "H": [8, 14]
+        },
+        "grade": "good"
+      },
+      "sebum": {
+        "avg": [3, 3],
+        "zones": {
+          "A": [2, 3],
+          "B": [7, 6],
+          "G": [2, 2],
+          "H": [2, 2]
+        },
+        "level": 3
+      },
+      "porphyrin": {
+        "avg": [0, 2],
+        "zones": {
+          "A": [0, 2],
+          "B": [0, 4],
+          "G": [0, 1],
+          "H": [0, 1]
+        },
+        "grade": "good"
+      },
+      "skin_tone": {
+        "avg": [3, 3],
+        "zones": {
+          "A": [3, 1, 45],
+          "B": [2, 3, 46],
+          "E": [3, 4, 45],
+          "F": [3, 4, 45],
+          "G": [0, 2, 48],
+          "H": [7, 2, 41]
+        },
+        "grade": "normal"
+      },
+      "radiance": {
+        "avg": [28, 47],
+        "zones": {
+          "A": [37, 42],
+          "G": [22, 50],
+          "H": [25, 50]
+        },
+        "grade": "bad"
+      }
+    }
+  },
+  "3.pdf": {
+    "verified": true,
+    "measuredAt": "2026-05-06",
+    "gender": "female",
+    "skinAge": 26,
+    "rednessLevel": 1,
+    "acneLevel": 1,
+    "skinType": "dry",
+    "moisture": [19, 22, 16],
+    "skinToneLevel": 2,
+    "darkCircleLevel": 1,
+    "metrics": {
+      "pores": {
+        "avg": [17, 28],
+        "zones": {
+          "A": [31, 37],
+          "B": [5, 22],
+          "G": [11, 26],
+          "H": [22, 26]
+        },
+        "grade": "good"
+      },
+      "wrinkles": {
+        "avg": [9, 14],
+        "zones": {
+          "A": [16, 19],
+          "C": [12, 10],
+          "D": [5, 10],
+          "E": [12, 18],
+          "F": [13, 18],
+          "I": [0, 10],
+          "J": [3, 10]
+        },
+        "grade": "good"
+      },
+      "hidden_wrinkles": {
+        "avg": [7, 7],
+        "zones": {
+          "A": [11, 11],
+          "E": [7, 4],
+          "F": [8, 4],
+          "G": [8, 8],
+          "H": [11, 8],
+          "I": [2, 7],
+          "J": [2, 7]
+        },
+        "grade": "normal"
+      },
+      "pigmentation": {
+        "avg": [6, 16],
+        "zones": {
+          "A": [4, 11],
+          "B": [4, 20],
+          "E": [3, 15],
+          "F": [3, 15],
+          "G": [6, 18],
+          "H": [14, 18]
+        },
+        "grade": "good"
+      },
+      "melanin": {
+        "avg": [0, 13],
+        "zones": {
+          "A": [0, 14],
+          "B": [0, 18],
+          "E": [0, 9],
+          "F": [0, 9],
+          "G": [1, 15],
+          "H": [0, 15]
+        },
+        "grade": "good"
+      },
+      "red": {
+        "avg": [1, 4],
+        "zones": {
+          "A": [0, 2],
+          "B": [1, 6],
+          "E": [1, 2],
+          "F": [0, 2],
+          "G": [1, 6],
+          "H": [1, 6]
+        },
+        "grade": "good"
+      },
+      "brown": {
+        "avg": [6, 13],
+        "zones": {
+          "A": [4, 9],
+          "B": [4, 14],
+          "E": [3, 14],
+          "F": [4, 14],
+          "G": [6, 14],
+          "H": [13, 14]
+        },
+        "grade": "good"
+      },
+      "sebum": {
+        "avg": [1, 3],
+        "zones": {
+          "A": [0, 3],
+          "B": [1, 6],
+          "G": [0, 2],
+          "H": [1, 2]
+        },
+        "level": 1
+      },
+      "porphyrin": {
+        "avg": [0, 2],
+        "zones": {
+          "A": [0, 2],
+          "B": [0, 4],
+          "G": [0, 1],
+          "H": [0, 1]
+        },
+        "grade": "good"
+      },
+      "skin_tone": {
+        "avg": [5, 3],
+        "zones": {
+          "A": [5, 1, 42],
+          "B": [2, 3, 45],
+          "E": [11, 4, 36],
+          "F": [10, 4, 37],
+          "G": [0, 2, 47],
+          "H": [3, 2, 44]
+        },
+        "grade": "bad"
+      },
+      "radiance": {
+        "avg": [34, 47],
+        "zones": {
+          "A": [39, 42],
+          "G": [30, 50],
+          "H": [32, 50]
+        },
+        "grade": "bad"
+      }
+    }
+  },
+  "4.pdf": {
+    "verified": true,
+    "measuredAt": "2026-05-29",
+    "gender": "female",
+    "skinAge": 29,
+    "rednessLevel": 1,
+    "acneLevel": 1,
+    "skinType": "oily",
+    "moisture": [36, 60, 11],
+    "skinToneLevel": 2,
+    "darkCircleLevel": 1,
+    "metrics": {
+      "pores": {
+        "avg": [33, 28],
+        "zones": {
+          "A": [57, 37],
+          "B": [15, 22],
+          "G": [23, 26],
+          "H": [38, 26]
+        },
+        "grade": "bad"
+      },
+      "wrinkles": {
+        "avg": [13, 14],
+        "zones": {
+          "A": [32, 19],
+          "C": [14, 10],
+          "D": [4, 10],
+          "E": [15, 18],
+          "F": [13, 18],
+          "I": [7, 10],
+          "J": [8, 10]
+        },
+        "grade": "normal"
+      },
+      "hidden_wrinkles": {
+        "avg": [6, 7],
+        "zones": {
+          "A": [2, 11],
+          "E": [7, 4],
+          "F": [15, 4],
+          "G": [8, 8],
+          "H": [8, 8],
+          "I": [2, 7],
+          "J": [2, 7]
+        },
+        "grade": "normal"
+      },
+      "pigmentation": {
+        "avg": [8, 16],
+        "zones": {
+          "A": [7, 11],
+          "B": [7, 20],
+          "E": [5, 15],
+          "F": [5, 15],
+          "G": [7, 18],
+          "H": [14, 18]
+        },
+        "grade": "good"
+      },
+      "melanin": {
+        "avg": [6, 13],
+        "zones": {
+          "A": [3, 14],
+          "B": [13, 18],
+          "E": [1, 9],
+          "F": [1, 9],
+          "G": [9, 15],
+          "H": [10, 15]
+        },
+        "grade": "good"
+      },
+      "red": {
+        "avg": [1, 4],
+        "zones": {
+          "A": [1, 2],
+          "B": [1, 6],
+          "E": [0, 2],
+          "F": [0, 2],
+          "G": [1, 6],
+          "H": [1, 6]
+        },
+        "grade": "good"
+      },
+      "brown": {
+        "avg": [7, 13],
+        "zones": {
+          "A": [6, 9],
+          "B": [6, 14],
+          "E": [5, 14],
+          "F": [4, 14],
+          "G": [6, 14],
+          "H": [13, 14]
+        },
+        "grade": "good"
+      },
+      "sebum": {
+        "avg": [5, 3],
+        "zones": {
+          "A": [2, 3],
+          "B": [10, 6],
+          "G": [2, 2],
+          "H": [4, 2]
+        },
+        "level": 5
+      },
+      "porphyrin": {
+        "avg": [0, 2],
+        "zones": {
+          "A": [0, 2],
+          "B": [0, 4],
+          "G": [0, 1],
+          "H": [0, 1]
+        },
+        "grade": "good"
+      },
+      "skin_tone": {
+        "avg": [5, 3],
+        "zones": {
+          "A": [5, 1, 43],
+          "B": [2, 3, 46],
+          "E": [8, 4, 40],
+          "F": [13, 4, 35],
+          "G": [0, 2, 48],
+          "H": [3, 2, 45]
+        },
+        "grade": "bad"
+      },
+      "radiance": {
+        "avg": [37, 47],
+        "zones": {
+          "A": [37, 42],
+          "G": [39, 50],
+          "H": [35, 50]
+        },
+        "grade": "bad"
+      }
+    }
+  },
+  "5.pdf": {
+    "verified": true,
+    "measuredAt": "2026-09-30",
+    "gender": "female",
+    "skinAge": 26,
+    "rednessLevel": 1,
+    "acneLevel": 1,
+    "skinType": "oily",
+    "moisture": [18, 28, 7],
+    "skinToneLevel": 3,
+    "darkCircleLevel": 1,
+    "metrics": {
+      "pores": {
+        "avg": [24, 28],
+        "zones": {
+          "A": [42, 37],
+          "B": [8, 22],
+          "G": [15, 26],
+          "H": [29, 26]
+        },
+        "grade": "good"
+      },
+      "wrinkles": {
+        "avg": [12, 14],
+        "zones": {
+          "A": [25, 19],
+          "C": [13, 10],
+          "D": [6, 10],
+          "E": [17, 18],
+          "F": [14, 18],
+          "I": [4, 10],
+          "J": [5, 10]
+        },
+        "grade": "normal"
+      },
+      "hidden_wrinkles": {
+        "avg": [5, 7],
+        "zones": {
+          "A": [3, 11],
+          "E": [6, 4],
+          "F": [12, 4],
+          "G": [10, 8],
+          "H": [3, 8],
+          "I": [2, 7],
+          "J": [2, 7]
+        },
+        "grade": "good"
+      },
+      "pigmentation": {
+        "avg": [7, 16],
+        "zones": {
+          "A": [5, 11],
+          "B": [8, 20],
+          "E": [4, 15],
+          "F": [2, 15],
+          "G": [9, 18],
+          "H": [14, 18]
+        },
+        "grade": "good"
+      },
+      "melanin": {
+        "avg": [6, 13],
+        "zones": {
+          "A": [5, 14],
+          "B": [17, 18],
+          "E": [0, 9],
+          "F": [1, 9],
+          "G": [7, 15],
+          "H": [8, 15]
+        },
+        "grade": "good"
+      },
+      "red": {
+        "avg": [0, 4],
+        "zones": {
+          "A": [0, 2],
+          "B": [1, 6],
+          "E": [0, 2],
+          "F": [0, 2],
+          "G": [0, 6],
+          "H": [1, 6]
+        },
+        "grade": "good"
+      },
+      "brown": {
+        "avg": [7, 13],
+        "zones": {
+          "A": [5, 9],
+          "B": [7, 14],
+          "E": [4, 14],
+          "F": [2, 14],
+          "G": [9, 14],
+          "H": [13, 14]
+        },
+        "grade": "good"
+      },
+      "sebum": {
+        "avg": [6, 3],
+        "zones": {
+          "A": [5, 3],
+          "B": [12, 6],
+          "G": [3, 2],
+          "H": [5, 2]
+        },
+        "level": 5
+      },
+      "porphyrin": {
+        "avg": [0, 2],
+        "zones": {
+          "A": [0, 2],
+          "B": [0, 4],
+          "G": [0, 1],
+          "H": [0, 1]
+        },
+        "grade": "good"
+      },
+      "skin_tone": {
+        "avg": [4, 3],
+        "zones": {
+          "A": [3, 1, 48],
+          "B": [1, 3, 50],
+          "E": [10, 4, 41],
+          "F": [9, 4, 42],
+          "G": [0, 2, 51],
+          "H": [1, 2, 50]
+        },
+        "grade": "bad"
+      },
+      "radiance": {
+        "avg": [40, 47],
+        "zones": {
+          "A": [44, 42],
+          "G": [35, 50],
+          "H": [41, 50]
+        },
+        "grade": "bad"
+      }
+    }
+  }
+}
