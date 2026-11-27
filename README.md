@@ -49,5 +49,16 @@ supabase/tests/      uji RLS per role
    Di dashboard → Authentication: **matikan "Allow new users to sign up"**, panjang password minimal **10**, konfirmasi email **mati**.
    (Pengaturan di `supabase/config.jsonc` hanya berlaku untuk stack lokal.)
 2. **Admin pertama:** isi `SUPABASE_URL` dan `SUPABASE_SERVICE_ROLE_KEY` proyek cloud di `.env`, lalu `npm run admin:create -- <username> "Nama"`.
-3. **Netlify:** hubungkan repo; set env `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (lalu `JUBELIO_EMAIL`, `JUBELIO_PASSWORD`, `BACKFILL_FROM` di M2).
-   Aktifkan **"Stop auto publishing"** dan deploy production ≤ 2×/minggu (kuota gratis 300 kredit, 15 kredit per deploy).
+3. **Netlify:** hubungkan repo dengan **production branch = `production`** (bukan `main`) dan branch deploys = None.
+   Env var: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (scope Builds), `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (scope Functions, secret);
+   di M2 menyusul `JUBELIO_EMAIL`, `JUBELIO_PASSWORD`, `BACKFILL_FROM`.
+
+## Rilis ke production
+
+Push ke `main` tidak men-deploy apa pun. Untuk rilis (≤ 2×/minggu; kuota gratis 300 kredit/bulan, 15 kredit per deploy production):
+
+```bash
+git push origin main:production
+```
+
+Uji dulu dengan `npm run dev:cloud` (http://localhost:5174, terhubung ke Supabase cloud) atau lewat Deploy Preview dari pull request (gratis).

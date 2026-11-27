@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:cloud": "vite --mode cloud --port 5174 --strictPort",
     "build": "tsc -p . && vite build",
     "preview": "vite preview",
     "db:start": "supabase start",
@@ -15,7 +16,8 @@
     "eval:golden": "tsx scripts/eval-golden.ts",
     "build:digits": "tsx scripts/build-digit-refs.ts 1.pdf",
     "probe:jubelio": "tsx scripts/probe-jubelio.ts",
-    "admin:create": "tsx scripts/create-admin.ts"
+    "admin:create": "tsx scripts/create-admin.ts",
+    "sb:cloud": "tsx scripts/sb-cloud.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.9",

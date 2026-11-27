@@ -331,7 +331,7 @@ Nilai per zona untuk kelima sampel ada di `golden.json`.
 | **R7** | Proyek Supabase gratis ter-*pause* bila tidak aktif seminggu; tidak ada backup otomatis | Aplikasi mati / kehilangan data | Sync harian sebagai aktivitas; backup mingguan (§8) |
 | **R8** | Satu nomor HP dipakai beberapa orang (keluarga) | Riwayat kulit tercampur | Label "Perlu dicek" (FR-M2); grafik per subjek (§6.6) |
 | **R9** | Pesan WhatsApp promosi ke pelanggan yang hanya menyetujui pengecekan kulit | Risiko kepatuhan dan keluhan pelanggan | Tambahkan penjelasan penggunaan untuk follow up pada formulir persetujuan toko; gunakan `do_not_contact` |
-| **R10** | Plan gratis Netlify: **300 kredit/bulan, batas keras**; habis berarti **semua situs dihentikan**. Deploy production = 15 kredit | Aplikasi mati sampai bulan berikutnya | Deploy production ≤ 2×/minggu, uji lewat Deploy Preview (gratis), "Stop auto publishing" aktif; perkiraan ±140 kredit/bulan. Cadangan: frontend pindah ke Cloudflare Pages |
+| **R10** | Plan gratis Netlify: **300 kredit/bulan, batas keras**; habis berarti **semua situs dihentikan**. Deploy production = 15 kredit | Aplikasi mati sampai bulan berikutnya | Production branch = `production`, rilis ≤ 2×/minggu, uji lewat Deploy Preview (gratis) atau `dev:cloud`; perkiraan ±140 kredit/bulan. Cadangan: frontend pindah ke Cloudflare Pages |
 
 ## 11. Asumsi dan Pertanyaan Terbuka
 
@@ -388,5 +388,5 @@ PRD.md
 5. Semua operasi sync harus idempoten dan dapat diulang aman.
 6. Konstanta koordinat PDF hanya di `src/pdf/template.ts`.
 7. Setiap fitur disertai kriteria penerimaan yang diuji (unit/E2E) sebelum dianggap selesai.
-8. Hemat kredit Netlify: uji lewat Deploy Preview, deploy production ≤ 2×/minggu, "Stop auto publishing" aktif.
+8. Hemat kredit Netlify: production branch Netlify = `production` (push ke `main` tidak men-deploy); rilis dengan `git push origin main:production` ≤ 2×/minggu; uji lewat `npm run dev:cloud` atau Deploy Preview.
 9. Claude Code tidak melakukan `git commit`/`push`; pemilik produk yang mendorong ke GitHub.
