@@ -1,0 +1,68 @@
+# Weekly encrypted backup of the Supabase cloud project (PRD §8, R3, R7). Restore: docs/backup-restore.md.
+# Needs repository secrets: BACKUP_DB_URL, BACKUP_PASSPHRASE, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY.
+name: Backup mingguan
+
+on:
+  schedule:
+    - cron: '0 20 * * 6' # every Sunday 03:00 WIB
+  workflow_dispatch:
+    inputs:
+      photos:
+        description: 'Ikut backup foto?'
+        type: choice
+        options: [auto, 'yes', 'no']
+        default: auto
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci --ignore-scripts
+
+      # pg_dump must match the server's major version (Supabase = PostgreSQL 17)
+      - name: Install PostgreSQL 17 client
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSo /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17
+          echo /usr/lib/postgresql/17/bin >> "$GITHUB_PATH"
+
+      - name: Backup (database weekly, photos in the first week of the month)
+        run: npx tsx scripts/backup.ts --out backup-out --photos "${{ github.event.inputs.photos || 'auto' }}"
+        env:
+          BACKUP_DB_URL: ${{ secrets.BACKUP_DB_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+
+      # encrypted files only; artifacts of a private repo are visible to its members only
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prima360-db-${{ github.run_number }}
+          path: backup-out/prima360-db-*.sql.enc
+          retention-days: 90
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prima360-photos-${{ github.run_number }}
+          path: backup-out/prima360-photos-*.bin.enc
+          retention-days: 62
+          if-no-files-found: ignore

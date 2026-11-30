@@ -138,9 +138,18 @@ async function moisture(ocr: Ocr, page: Img, r: Rect, s: number): Promise<Field<
 
 // ---- Entry points ----------------------------------------------------------------
 
-export async function checkTemplate(pages: Img[], ocr: Ocr, s: number): Promise<string | null> {
-  if (pages.length !== PAGE_COUNT) return `Jumlah halaman ${pages.length}, seharusnya ${PAGE_COUNT}.`;
-  const t = await readText(ocr, pages[0], COVER.title, s, 'text');
+/**
+ * Rendered pages, either all in memory (Node tests) or rendered on demand (browser: 14 pages at render scale 2
+ * are ~260 MB, too much for a tablet, so the browser source keeps only the last couple of pages).
+ */
+export type PageSource = Img[] | { count: number; get(pageNo: number): Promise<Img> };
+const pageCount = (src: PageSource) => (Array.isArray(src) ? src.length : src.count);
+const getPage = async (src: PageSource, pageNo: number) => (Array.isArray(src) ? src[pageNo - 1] : src.get(pageNo));
+
+export async function checkTemplate(pages: PageSource, ocr: Ocr, s: number): Promise<string | null> {
+  const n = pageCount(pages);
+  if (n !== PAGE_COUNT) return `Jumlah halaman ${n}, seharusnya ${PAGE_COUNT}.`;
+  const t = await readText(ocr, await getPage(pages, 1), COVER.title, s, 'text');
   if (!/result\s*of\s*skin/i.test(t.text)) return 'Halaman 1 bukan sampul "The Result of Skin Analysis" LineVu.';
   return null;
 }
@@ -151,8 +160,11 @@ export interface ExtractOutput {
   photos: Partial<Record<Metric, Img>>;
 }
 
-export async function extractLinevu(pages: Img[], ocr: Ocr, s: number, refs: DigitRef[] = DIGIT_REFS): Promise<ExtractOutput> {
-  const [cover, total1, total2] = pages;
+export async function extractLinevu(
+  pages: PageSource, ocr: Ocr, s: number, refs: DigitRef[] = DIGIT_REFS, onPage?: (pageNo: number) => void,
+): Promise<ExtractOutput> {
+  const at = async (n: number) => { onPage?.(n); return getPage(pages, n); };
+  const cover = await at(1);
 
   const dateRes = await readText(ocr, cover, COVER.date, s, 'date');
   const nameRes = await readText(ocr, cover, COVER.name, s, 'text');
@@ -161,17 +173,31 @@ export async function extractLinevu(pages: Img[], ocr: Ocr, s: number, refs: Dig
   const birth = parseUsDate(ageRes.text.match(/\(([^)]*)\)/)?.[1] ?? ageRes.text);
   const gender = /fem/i.test(genderRes.text) ? 'female' : /male/i.test(genderRes.text) ? 'male' : null;
 
+  // page 2: totals (OCR for moisture happens while the page is at hand)
+  const total1 = await at(2);
+  const skinAge = readGlyphNumber(total1, digitGlyphs(total1, scaleRect(TOTAL1.skinAge, s), s, 20), refs);
+  const rednessLevel = choice(total1, TOTAL1.redness, s, levels(5));
+  const acneLevel = choice(total1, TOTAL1.acne, s, levels(5));
+  const skinTypeF = skinType(total1, s);
+  const moistureTotal = await moisture(ocr, total1, TOTAL1.moisture.total, s);
+  const moistureTZone = await moisture(ocr, total1, TOTAL1.moisture.t_zone, s);
+  const moistureUZone = await moisture(ocr, total1, TOTAL1.moisture.u_zone, s);
+  const tone3 = choice(await at(3), TOTAL2.skinTone, s, levels(6));
+
   const metrics: MetricResult[] = [];
   const photos: Partial<Record<Metric, Img>> = {};
+  let tone13: Field<number> = field<number>(null, 0);
+  let darkCircleLevel: Field<number> = field<number>(null, 0);
   for (const mp of METRIC_PAGES) {
-    const page = pages[mp.page - 1];
+    const page = await at(mp.page);
     metrics.push(extractMetric(page, mp, s, refs));
     photos[mp.metric] = crop(page, inkBox(page, scaleRect(METRIC_COMMON.photoSearch, s)));
+    if (mp.metric === 'skin_tone') {
+      tone13 = choice(page, SKIN_TONE_PAGE.skinTone, s, levels(6));
+      darkCircleLevel = choice(page, SKIN_TONE_PAGE.darkCircles, s, levels(4));
+    }
   }
 
-  const tonePage = pages[METRIC_PAGES.find((m) => m.metric === 'skin_tone')!.page - 1];
-  const tone3 = choice(total2, TOTAL2.skinTone, s, levels(6));
-  const tone13 = choice(tonePage, SKIN_TONE_PAGE.skinTone, s, levels(6));
   const skinToneLevel = tone3.value !== null && tone13.value !== null && tone3.value !== tone13.value
     ? withIssue(tone3, `hal. 3 = ${tone3.value}, hal. 13 = ${tone13.value}`, 0.4)
     : tone3.value !== null ? tone3 : tone13;
@@ -182,15 +208,11 @@ export async function extractLinevu(pages: Img[], ocr: Ocr, s: number, refs: Dig
       name: field(nameRes.text || null, nameRes.confidence),
       gender: field(gender, genderRes.confidence),
       birthDate: field(birth, ageRes.confidence),
-      skinAge: readGlyphNumber(total1, digitGlyphs(total1, scaleRect(TOTAL1.skinAge, s), s, 20), refs),
-      rednessLevel: choice(total1, TOTAL1.redness, s, levels(5)),
-      acneLevel: choice(total1, TOTAL1.acne, s, levels(5)),
-      skinType: skinType(total1, s),
-      moistureTotal: await moisture(ocr, total1, TOTAL1.moisture.total, s),
-      moistureTZone: await moisture(ocr, total1, TOTAL1.moisture.t_zone, s),
-      moistureUZone: await moisture(ocr, total1, TOTAL1.moisture.u_zone, s),
+      skinAge, rednessLevel, acneLevel,
+      skinType: skinTypeF,
+      moistureTotal, moistureTZone, moistureUZone,
       skinToneLevel,
-      darkCircleLevel: choice(tonePage, SKIN_TONE_PAGE.darkCircles, s, levels(4)),
+      darkCircleLevel,
       metrics,
     },
     photos,

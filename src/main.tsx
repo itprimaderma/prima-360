@@ -1,4 +1,4 @@
-import { StrictMode, type ReactNode } from 'react';
+import { StrictMode, Suspense, lazy, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -6,6 +6,17 @@ import './index.css';
 import { AuthProvider, useAuth } from './features/auth/AuthProvider';
 import { LoginPage } from './features/auth/LoginPage';
 import { UsersPage } from './features/admin/UsersPage';
+import { SyncPage } from './features/sync/SyncPage';
+// heavy (pdf.js, Tesseract): loaded only when opened
+const UploadPage = lazy(() => import('./features/linevu/UploadPage').then((m) => ({ default: m.UploadPage })));
+const HomePage = lazy(() => import('./features/dashboard/HomePage').then((m) => ({ default: m.HomePage })));
+const FollowupsPage = lazy(() => import('./features/followups/FollowupsPage').then((m) => ({ default: m.FollowupsPage })));
+const TemplatesPage = lazy(() => import('./features/followups/TemplatesPage').then((m) => ({ default: m.TemplatesPage })));
+const StoragePage = lazy(() => import('./features/admin/StoragePage').then((m) => ({ default: m.StoragePage })));
+const CustomersPage = lazy(() => import('./features/customers/CustomersPage').then((m) => ({ default: m.CustomersPage })));
+const CustomerPage = lazy(() => import('./features/customers/CustomerPage').then((m) => ({ default: m.CustomerPage })));
+const ReviewPage = lazy(() => import('./features/linevu/ReviewPage').then((m) => ({ default: m.ReviewPage })));
+const page = (el: ReactNode) => <Suspense fallback={<p className="p-6 text-stone-500">Memuat…</p>}>{el}</Suspense>;
 import { Layout } from './app/Layout';
 import type { Role } from './lib/username';
 
@@ -19,16 +30,6 @@ function RequireAuth({ roles, children }: { roles?: Role[]; children: ReactNode 
   return children;
 }
 
-function Home() {
-  const { profile } = useAuth();
-  return (
-    <div className="max-w-3xl space-y-2">
-      <h1 className="text-2xl font-semibold">Selamat datang, {profile?.full_name || profile?.username}</h1>
-      <p className="text-stone-600">Dashboard ringkasan akan tersedia di milestone M5.</p>
-    </div>
-  );
-}
-
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
@@ -37,7 +38,15 @@ createRoot(document.getElementById('root')!).render(
           <Routes>
             <Route path="/masuk" element={<LoginPage />} />
             <Route element={<RequireAuth><Layout /></RequireAuth>}>
-              <Route index element={<Home />} />
+              <Route index element={page(<HomePage />)} />
+              <Route path="pelanggan" element={page(<CustomersPage />)} />
+              <Route path="pelanggan/:id" element={page(<CustomerPage />)} />
+              <Route path="unggah-linevu" element={<RequireAuth roles={['admin', 'ba']}>{page(<UploadPage />)}</RequireAuth>} />
+              <Route path="review" element={<RequireAuth roles={['admin', 'ba', 'developer']}>{page(<ReviewPage />)}</RequireAuth>} />
+              <Route path="followup" element={page(<FollowupsPage />)} />
+              <Route path="template" element={page(<TemplatesPage />)} />
+              <Route path="penyimpanan" element={<RequireAuth roles={['admin', 'developer']}>{page(<StoragePage />)}</RequireAuth>} />
+              <Route path="sinkronisasi" element={<SyncPage />} />
               <Route path="pengguna" element={<RequireAuth roles={['admin']}><UsersPage /></RequireAuth>} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />

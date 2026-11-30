@@ -83,11 +83,11 @@ Hasilnya adalah **profil Customer 360°**: siapa pelanggan, apa yang pernah dibe
 
 - Autentikasi (API lama `https://api2.jubelio.com`, terverifikasi di M0): `POST /login` {email, password} → `token`, lalu header `authorization: <token>` (tanpa "Bearer") di setiap request. **Disarankan membuat user Jubelio khusus API dengan hak baca saja.** Kredensial disimpan di env var Netlify (`JUBELIO_EMAIL`, `JUBELIO_PASSWORD`), token di-cache di memori dan di-refresh otomatis saat 401. **Kredensial salah dibalas HTTP 500 (`code: "Invalid email or password"`), jadi login tidak boleh di-retry otomatis** (risiko akun terkunci).
 - Data yang ditarik: **kontak/customer** (`GET /contacts/customers/`), **order beserta item dan channel** (`GET /sales/orders/`; detail `GET /sales/orders/{salesorder_id}` berisi `contact_id` dan `items[]`), dan **produk/SKU** (`GET /inventory/items/`). Paginasi `page` + `pageSize`, respons `{data, totalCount}`.
-- Volume (M0, Nov 2026): 21.405 order sejak Jul 2025, ±1.650 order/bulan; 9.308 kontak; 118 produk. Tidak ada rate-limit yang terlihat (median 133 ms per request).
+- Volume (M0, Nov 2026): 21.405 order sejak Jul 2025, ±1.650 order/bulan; 9.308 kontak; 118 produk. Median 133 ms per request. **Rate limit ada** (terlihat saat backfill M2, ribuan request berturut-turut): HTTP 429 dan 408, sehingga detail order diambil maksimal 4 paralel, semua request berhenti bersama saat kena 429, dan order yang tetap gagal masuk daftar coba ulang untuk sync berikutnya. Backfill penuh ±40 menit (dijalankan sekali dari komputer lewat `npm run sync:local -- --cloud`); sync harian ±100 detik.
 - Sinkronisasi **order inkremental**: `lastModifiedSince=<kursor − 1 hari>&sortBy=last_modified&sortDirection=ASC` (urutan bawaan daftar order acak, jadi selalu pakai `sortBy`). Semuanya **idempoten** (upsert berdasarkan ID Jubelio).
 - **Kontak tidak punya filter perubahan**, jadi dibaca ulang penuh setiap sync (±94 halaman, ±15 detik).
 - **Nomor HP asli hanya ada di kontak, tidak pernah di order** (`customer_phone`/`shipping_phone` di order selalu tersamar, termasuk POS). Kontak marketplace berformat `******99 - <buyer_id>`, dan Jubelio sudah membuat satu kontak per pembeli marketplace.
-- *Backfill* awal: default 12 bulan terakhir (diatur lewat env var `BACKFILL_FROM`).
+- *Backfill* awal: **seluruh riwayat** (±21 ribu order sejak Jul 2025), diurutkan per `salesorder_id` (tidak berubah, jadi paginasi tidak melewatkan data); bisa dibatasi lewat env var `BACKFILL_FROM`. Kontak diurutkan per `contact_id`; ID negatif adalah kontak bawaan Jubelio dan tidak dijadikan pelanggan.
 
 ### 5.2 LineVu (PDF hasil analisis)
 
@@ -352,11 +352,11 @@ Asumsi di bawah dipakai di PRD ini; mohon dikoreksi bila keliru.
 | Milestone | Isi | Kriteria selesai |
 |---|---|---|
 | **M0 — Spike teknis** ✅ | (a) Jubelio API, (b) parser PDF, (c) batas Netlify dan Supabase | **Selesai 26 Nov 2026: GO** (lihat `docs/m0-laporan.md`) |
-| **M1 — Fondasi** | Repo, Vite + TS, Supabase project, migrasi skema, RLS, login username/password, halaman kelola pengguna | Tiga role bisa login; uji RLS lulus |
-| **M2 — Sync Jubelio** | Scheduled + Background Function, backfill, normalisasi HP, log, tombol Sync Manual | Sync harian dan manual berjalan; data order/kontak tampil |
-| **M3 — Unggah LineVu** | Pipeline PDF, layar verifikasi, penyimpanan foto, review penggabungan | Dua PDF contoh lulus set data emas; analisis tertaut ke pelanggan |
-| **M4 — Profil 360°** | Daftar pelanggan, detail dengan 4 tab, grafik perkembangan, pembanding foto | Grafik dua sampel tampil benar |
-| **M5 — Follow up dan Dashboard** | Template, follow up via `wa.me`, widget dashboard | Alur E2E lengkap lulus; backup dan restore teruji |
+| **M1 — Fondasi** ✅ | Repo, Vite + TS, Supabase project, migrasi skema, RLS, login username/password, halaman kelola pengguna | Tiga role bisa login; uji RLS lulus. **Selesai 27 Nov 2026** (production: primaderma.netlify.app) |
+| **M2 — Sync Jubelio** ✅ | Scheduled + Background Function, backfill, normalisasi HP, log, tombol Sync Manual | Sync harian dan manual berjalan; data order/kontak tampil. **Selesai 28 Nov 2026**: 21.501 order cocok dengan Jubelio, sync manual di production berhasil |
+| **M3 — Unggah LineVu** ✅ | Pipeline PDF, layar verifikasi, penyimpanan foto, review penggabungan | Dua PDF contoh lulus set data emas; analisis tertaut ke pelanggan. **Selesai 28 Nov 2026**: uji E2E di Chrome dengan CSP production (`npm run test:e2e`), semua nilai = set data emas, foto ±250–280 KB per pengecekan. Ditunda: opsi simpan PDF asli (FR-L5) dan gabung pelanggan manual (FR-M3, S) |
+| **M4 — Profil 360°** ✅ | Daftar pelanggan, detail dengan 4 tab, grafik perkembangan, pembanding foto | Grafik dua sampel tampil benar. **Selesai 30 Nov 2026 (lokal, belum dirilis)**: uji E2E grafik + pembanding + foto lolos; daftar 9 ribu pelanggan ±120 ms, cari ±40 ms. Ditunda: ekspor CSV (FR-C3, C) |
+| **M5 — Follow up dan Dashboard** ✅ | Template, follow up via `wa.me`, widget dashboard | Alur E2E lengkap lulus; backup dan restore teruji. **Selesai 30 Nov 2026 (lokal, belum dirilis)**: E2E login → unggah → verifikasi → tautkan → grafik → follow up WA lulus; latihan restore (`npm run backup:drill`) lulus. Workflow backup GitHub Actions belum pernah jalan di GitHub (butuh secret) |
 | **Fase 2** | Membership, saran produk berbasis aturan, atribusi pembelian, ekspor CSV, penggabungan pelanggan lanjutan, pemindahan storage bila perlu | Ditentukan setelah v1 dipakai |
 
 ## 13. Panduan untuk Claude Code
@@ -388,5 +388,5 @@ PRD.md
 5. Semua operasi sync harus idempoten dan dapat diulang aman.
 6. Konstanta koordinat PDF hanya di `src/pdf/template.ts`.
 7. Setiap fitur disertai kriteria penerimaan yang diuji (unit/E2E) sebelum dianggap selesai.
-8. Hemat kredit Netlify: production branch Netlify = `production` (push ke `main` tidak men-deploy); rilis dengan `git push origin main:production` ≤ 2×/minggu; uji lewat `npm run dev:cloud` atau Deploy Preview.
+8. Hemat kredit Netlify: production branch Netlify = `production` (push ke `main` tidak men-deploy); rilis dengan `npm run deploy:prod` (Netlify CLI + token akun kantor; plan Free memblokir build dari push non-anggota) ≤ 2×/minggu; uji lewat `npm run dev:cloud` atau Deploy Preview.
 9. Claude Code tidak melakukan `git commit`/`push`; pemilik produk yang mendorong ke GitHub.

@@ -1,6 +1,7 @@
 // FR-A2: admin-only account management. Uses service_role; verifies the caller is an active admin from the JWT.
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { usernameToEmail, validateUsername, validatePassword, normalizeUsername, ROLES, type Role } from '../../src/lib/username.ts';
+import { caller, fail, json, serviceClient } from '../lib/server.ts';
 
 type Action =
   | { action: 'create'; username: string; full_name?: string; role: Role; password: string }
@@ -8,33 +9,13 @@ type Action =
   | { action: 'set_role'; user_id: string; role: Role }
   | { action: 'set_active'; user_id: string; is_active: boolean };
 
-const json = (status: number, body: unknown) =>
-  new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
-const fail = (status: number, error: string) => json(status, { error });
-
-function admin(): SupabaseClient {
-  const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) throw new Error('SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY belum diatur');
-  return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
-}
-
-/** Returns the caller's id when the bearer token belongs to an active admin. */
-async function callerAdmin(sb: SupabaseClient, req: Request): Promise<string | null> {
-  const token = req.headers.get('authorization')?.replace(/^Bearer\s+/i, '');
-  if (!token) return null;
-  const { data, error } = await sb.auth.getUser(token);
-  if (error || !data.user) return null;
-  const { data: p } = await sb.from('profiles').select('role, is_active').eq('id', data.user.id).single();
-  return p?.role === 'admin' && p.is_active ? data.user.id : null;
-}
-
 const audit = (sb: SupabaseClient, user_id: string, action: string, entity_id: string, meta: object = {}) =>
   sb.from('audit_logs').insert({ user_id, action, entity: 'profiles', entity_id, meta });
 
 export default async (req: Request): Promise<Response> => {
   if (req.method !== 'POST') return fail(405, 'Metode tidak didukung');
-  const sb = admin();
-  const me = await callerAdmin(sb, req);
+  const sb = serviceClient();
+  const me = (await caller(sb, req, ['admin']))?.id;
   if (!me) return fail(403, 'Hanya admin yang boleh mengelola akun');
 
   let body: Action;

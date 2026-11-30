@@ -1,0 +1,20 @@
+// PRD §8: dates as DD MMM YYYY in WIB, rupiah as Rp1.234.567.
+const TZ = 'Asia/Jakarta';
+
+export const formatDate = (iso: string | null | undefined) =>
+  iso ? new Intl.DateTimeFormat('id-ID', { timeZone: TZ, day: '2-digit', month: 'short', year: 'numeric' }).format(new Date(iso)) : '—';
+
+export const formatDateTime = (iso: string | null | undefined) =>
+  iso ? `${formatDate(iso)}, ${new Intl.DateTimeFormat('id-ID', { timeZone: TZ, hour: '2-digit', minute: '2-digit' }).format(new Date(iso))} WIB` : '—';
+
+export const formatNumber = (n: number | null | undefined) => (n ?? 0).toLocaleString('id-ID');
+
+export const formatRupiah = (n: number | null | undefined) => `Rp${formatNumber(Math.round(n ?? 0))}`;
+
+/** "3 mnt 20 dtk" */
+export function formatDuration(fromIso: string, toIso?: string | null): string {
+  const s = Math.max(0, Math.round(((toIso ? Date.parse(toIso) : Date.now()) - Date.parse(fromIso)) / 1000));
+  if (s < 60) return `${s} dtk`;
+  const m = Math.floor(s / 60);
+  return m < 60 ? `${m} mnt ${s % 60} dtk` : `${Math.floor(m / 60)} jam ${m % 60} mnt`;
+}

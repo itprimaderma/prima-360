@@ -1,6 +1,6 @@
 // M1 acceptance: three roles can log in; RLS + grants behave per PRD §7.3; admin-users function (FR-A2).
 // Runs against the local stack (`npm run db:start`); skipped when it is not running.
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { execSync } from 'node:child_process';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { usernameToEmail } from '../../src/lib/username.ts';
@@ -15,6 +15,8 @@ const env = localEnv();
 const URL = env?.API_URL, ANON = env?.ANON_KEY, SERVICE = env?.SERVICE_ROLE_KEY;
 
 const opts = { auth: { persistSession: false, autoRefreshToken: false } };
+// DB round-trips get slow while the OCR golden tests run in parallel
+vi.setConfig({ hookTimeout: 60_000, testTimeout: 60_000 });
 const run = Date.now().toString(36);
 const PW = 'rahasia-uji-123';
 const created: string[] = [];
@@ -178,6 +180,21 @@ describe.skipIf(!URL)('RLS & accounts (local Supabase)', () => {
       expect(data?.signedUrl).toBeTruthy();
       const { data: pub } = await createClient(URL!, ANON!, opts).storage.from('skin-photos').download(path);
       expect(pub).toBeNull();
+    });
+  });
+
+  describe('sync-run function (FR-S2)', () => {
+    const callSync = async (token: string) => (await import('../../netlify/functions/sync-run.mts')).default(
+      new Request('http://x/.netlify/functions/sync-run', { method: 'POST', headers: { authorization: `Bearer ${token}` } }));
+    it('developer may not start a sync', async () => {
+      expect((await callSync(users.dev.token)).status).toBe(403);
+    });
+    it('a second sync is refused while one is running', async () => {
+      const { data, error } = await svc.from('sync_runs')
+        .insert({ trigger: 'manual', status: 'running', heartbeat_at: new Date().toISOString() }).select('id').single();
+      expect(error).toBeNull();
+      try { expect((await callSync(users.ba.token)).status).toBe(409); }
+      finally { await svc.from('sync_runs').delete().eq('id', data!.id); }
     });
   });
 

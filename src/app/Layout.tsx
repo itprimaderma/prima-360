@@ -4,10 +4,16 @@ import { ROLE_LABEL, type Role } from '../lib/username';
 
 interface NavItem { to: string; label: string; roles: Role[] }
 
-// Later milestones add pages here (Pelanggan, Unggah LineVu, Review, Follow Up, Sinkronisasi…).
 const NAV: NavItem[] = [
   { to: '/', label: 'Ringkasan', roles: ['admin', 'ba', 'developer'] },
+  { to: '/pelanggan', label: 'Pelanggan', roles: ['admin', 'ba', 'developer'] },
+  { to: '/unggah-linevu', label: 'Unggah LineVu', roles: ['admin', 'ba'] },
+  { to: '/review', label: 'Review Penggabungan', roles: ['admin', 'ba', 'developer'] },
+  { to: '/followup', label: 'Follow Up', roles: ['admin', 'ba', 'developer'] },
+  { to: '/template', label: 'Template WA', roles: ['admin', 'ba', 'developer'] },
+  { to: '/sinkronisasi', label: 'Sinkronisasi', roles: ['admin', 'ba', 'developer'] },
   { to: '/pengguna', label: 'Pengguna', roles: ['admin'] },
+  { to: '/penyimpanan', label: 'Penyimpanan', roles: ['admin', 'developer'] },
 ];
 
 export function Layout() {
@@ -19,7 +25,7 @@ export function Layout() {
         <div className="p-4 text-lg font-semibold">Prima 360</div>
         <nav className="flex gap-1 overflow-x-auto px-2 pb-2 md:flex-col" aria-label="Menu utama">
           {NAV.filter((n) => n.roles.includes(profile.role)).map((n) => (
-            <NavLink key={n.to} to={n.to} end
+            <NavLink key={n.to} to={n.to} end={n.to === '/'}
               className={({ isActive }) => `btn justify-start ${isActive ? 'bg-brand-50 text-brand-700' : 'hover:bg-stone-100'}`}>
               {n.label}
             </NavLink>

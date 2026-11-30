@@ -7,3 +7,7 @@ fixtures-private/
 node_modules/
 dist/
 *.traineddata
+.netlify/
+public/ocr/
+test-results/
+playwright-report/
