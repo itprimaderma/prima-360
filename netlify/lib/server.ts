@@ -2,6 +2,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { Role } from '../../src/lib/username.ts';
+import { emptyStats } from './sync.ts';
 
 export const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
@@ -42,7 +43,7 @@ export function validSyncKey(runId: unknown, key: unknown): boolean {
 }
 
 /** FR-S2: creates a queued run unless one is already active (unique index sync_runs_one_active). */
-export async function startRun(sb: SupabaseClient, trigger: 'manual' | 'scheduled', requestedBy: string | null):
+export async function startRun(sb: SupabaseClient, trigger: 'manual' | 'scheduled' | 'hourly', requestedBy: string | null):
   Promise<{ id: string } | { conflict: true }> {
   const staleBefore = new Date(Date.now() - STALE_MS).toISOString();
   await sb.from('sync_runs')
@@ -50,7 +51,8 @@ export async function startRun(sb: SupabaseClient, trigger: 'manual' | 'schedule
     .in('status', ['queued', 'running'])
     .or(`heartbeat_at.lt.${staleBefore},and(heartbeat_at.is.null,started_at.lt.${staleBefore})`);
 
-  const { data, error } = await sb.from('sync_runs').insert({ trigger, status: 'queued', requested_by: requestedBy }).select('id').single();
+  const stats = trigger === 'hourly' ? emptyStats('light') : {};
+  const { data, error } = await sb.from('sync_runs').insert({ trigger, status: 'queued', requested_by: requestedBy, stats }).select('id').single();
   if (error?.code === '23505') return { conflict: true };
   if (error) throw new Error(`sync_runs: ${error.message}`);
   return { id: data.id };

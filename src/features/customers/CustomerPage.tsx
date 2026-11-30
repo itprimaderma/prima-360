@@ -2,7 +2,9 @@
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ArrowLeft, BadgeCheck, CalendarPlus, LayoutGrid, MessageCircle, ScanFace, ShoppingBag, UserRound } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { Avatar, Badge, Notice, Spinner, Tabs } from '../../components/ui';
 import { formatDate, formatDateTime, formatNumber, formatRupiah } from '../../lib/format';
 import { CHANNEL_LABEL, orderStatusLabel } from '../../lib/labels';
 import { GENDER_LABEL, METRIC_LABEL, SKIN_TYPE_LABEL } from '../../lib/skin-labels';
@@ -17,17 +19,20 @@ interface Detail {
   customer: {
     id: string; display_name: string; phone: string | null; phone_status: string; email: string | null; gender: 'female' | 'male' | null;
     birth_date: string | null; address_text: string | null; has_jubelio: boolean; has_linevu: boolean; do_not_contact: boolean;
-    notes: string | null; first_seen_at: string;
+    notes: string | null; first_seen_at: string; is_store: boolean; registered_at: string | null;
   };
   contacts: { jubelio_contact_id: number; name: string; category: string | null; phone_status: string; phone: string | null }[];
-  stats: { order_count: number; all_orders: number; total_spend: number; first_order_at: string | null; last_order_at: string | null };
+  stats: { order_count: number; all_orders: number; total_spend: number; first_order_at: string | null; last_order_at: string | null;
+    member_since: string | null; pos_orders: number; pos_spend: number };
   channels: { channel: Channel; orders: number; spend: number }[];
+  salesmen: { name: string; orders: number; last_at: string }[];
 }
 
-const TABS = [['ringkasan', 'Ringkasan'], ['transaksi', 'Transaksi'], ['kulit', 'Analisis Kulit'], ['followup', 'Follow Up']] as const;
+const TABS = [['ringkasan', 'Ringkasan', LayoutGrid], ['transaksi', 'Transaksi', ShoppingBag], ['kulit', 'Analisis Kulit', ScanFace], ['followup', 'Follow Up', MessageCircle]] as const;
 type Tab = (typeof TABS)[number][0];
 
 export function CustomerPage() {
+  const { profile } = useAuth();
   const { id } = useParams();
   const [params, setParams] = useSearchParams();
   const tab = (TABS.some(([t]) => t === params.get('tab')) ? params.get('tab') : 'ringkasan') as Tab;
@@ -40,40 +45,46 @@ export function CustomerPage() {
     },
   });
 
-  if (detail.isLoading) return <p className="text-stone-500">Memuat…</p>;
-  if (detail.error) return <p className="text-red-700">Gagal memuat: {(detail.error as Error).message}</p>;
-  if (!detail.data) return <p>Pelanggan tidak ditemukan. <Link to="/pelanggan" className="underline">Kembali ke daftar</Link></p>;
-  const { customer: c } = detail.data;
+  if (detail.isLoading) return <Spinner />;
+  if (detail.error) return <Notice tone="danger">Gagal memuat: {(detail.error as Error).message}</Notice>;
+  if (!detail.data) return <Notice tone="warning">Pelanggan tidak ditemukan. <Link to="/pelanggan" className="font-medium underline">Kembali ke daftar</Link></Notice>;
+  const { customer: c, stats } = detail.data;
+  const canWrite = profile?.role === 'admin' || profile?.role === 'ba';
 
   return (
-    <div className="max-w-6xl space-y-5">
-      <div>
-        <Link to="/pelanggan" className="text-sm text-brand-700 hover:underline">← Daftar pelanggan</Link>
-        <div className="mt-1 flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-semibold">{c.display_name}</h1>
-          <SourceBadges jubelio={c.has_jubelio} linevu={c.has_linevu} />
-          {c.do_not_contact && <span className="rounded bg-red-100 px-1.5 py-0.5 text-xs text-red-800">Jangan dihubungi</span>}
+    <div className="space-y-5">
+      <Link to="/pelanggan" className="inline-flex items-center gap-1.5 text-sm text-slate-500 hover:text-navy-600"><ArrowLeft className="size-4" aria-hidden />Daftar pelanggan</Link>
+      <header className="card flex flex-wrap items-center gap-4">
+        <Avatar name={c.display_name} size="lg" />
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl font-semibold tracking-tight">{c.display_name}</h1>
+            {stats.member_since && <Badge tone="brand"><BadgeCheck className="size-3.5" aria-hidden />Member sejak {formatDate(stats.member_since)}</Badge>}
+            {c.is_store && !stats.member_since && <Badge tone="navy">Pelanggan toko</Badge>}
+            <SourceBadges jubelio={c.has_jubelio} linevu={c.has_linevu} />
+            {c.do_not_contact && <Badge tone="danger">Jangan dihubungi</Badge>}
+          </div>
+          <p className="mt-1 flex flex-wrap gap-x-3 text-sm text-slate-500">
+            <span className="tabular-nums">{c.phone ?? (c.phone_status === 'masked' ? 'HP tersamar (marketplace)' : 'Tanpa HP')}</span>
+            {c.gender && <span>{GENDER_LABEL[c.gender]}</span>}
+            {c.birth_date && <span>{ageOn(c.birth_date, new Date().toISOString().slice(0, 10))} tahun</span>}
+            {detail.data.salesmen[0] && <span>BA utama: {detail.data.salesmen[0].name}</span>}
+          </p>
         </div>
-        <p className="text-sm text-stone-600">
-          {c.phone ?? (c.phone_status === 'masked' ? 'HP tersamar (marketplace)' : 'Tanpa HP')}
-          {c.gender && ` · ${GENDER_LABEL[c.gender]}`}
-          {c.birth_date && ` · ${ageOn(c.birth_date, new Date().toISOString().slice(0, 10))} tahun`}
-        </p>
-      </div>
-
-      <div role="tablist" aria-label="Bagian profil" className="flex gap-1 overflow-x-auto border-b border-stone-200">
-        {TABS.map(([t, label]) => (
-          <button key={t} role="tab" aria-selected={tab === t} onClick={() => setParams({ tab: t }, { replace: true })}
-            className={`min-h-11 border-b-2 px-4 text-sm font-medium whitespace-nowrap ${tab === t ? 'border-brand-600 text-brand-700' : 'border-transparent text-stone-600 hover:text-stone-900'}`}>
-            {label}
+        {canWrite && (
+          <button className="btn-primary" onClick={() => setParams({ tab: 'followup', baru: '1' }, { replace: true })}>
+            <CalendarPlus className="size-4" aria-hidden />Buat follow up
           </button>
-        ))}
-      </div>
+        )}
+      </header>
+
+      <Tabs label="Bagian profil" tabs={TABS} value={tab} onChange={(t) => setParams({ tab: t }, { replace: true })} />
 
       {tab === 'ringkasan' && <SummaryTab d={detail.data} onTab={(t) => setParams({ tab: t }, { replace: true })} />}
       {tab === 'transaksi' && <OrdersTab customerId={c.id} />}
       {tab === 'kulit' && <SkinTab customerId={c.id} />}
-      {tab === 'followup' && <FollowupsTab customer={c} />}
+      {tab === 'followup' && <FollowupsTab customer={c} startCreating={params.get('baru') === '1'}
+        onCreateDone={() => setParams({ tab: 'followup' }, { replace: true })} />}
     </div>
   );
 }
@@ -91,7 +102,7 @@ function useFollowups(customerId: string) {
 }
 
 function SummaryTab({ d, onTab }: { d: Detail; onTab: (t: Tab) => void }) {
-  const { customer: c, stats, channels, contacts } = d;
+  const { customer: c, stats, channels, contacts, salesmen } = d;
   const analyses = useAnalyses(c.id);
   const followups = useFollowups(c.id);
   const last = analyses.data?.[analyses.data.length - 1];
@@ -109,31 +120,45 @@ function SummaryTab({ d, onTab }: { d: Detail; onTab: (t: Tab) => void }) {
           <Stat label="Transaksi terakhir" value={formatDate(stats.last_order_at)} />
         </dl>
         {channels.length > 0 && (
-          <p className="text-sm text-stone-600">Channel favorit: <b>{CHANNEL_LABEL[fav.channel]}</b>
+          <p className="text-sm text-slate-600">Channel favorit: <b>{CHANNEL_LABEL[fav.channel]}</b>
             {channels.length > 1 && ` · ${channels.map((x) => `${CHANNEL_LABEL[x.channel]} ${x.orders}`).join(', ')}`}</p>
         )}
-        <button className="btn-ghost" onClick={() => onTab('transaksi')}>Lihat transaksi</button>
+        {salesmen.length > 0 && (
+          <div className="border-t border-slate-100 pt-3">
+            <div className="eyebrow mb-2">Dilayani BA</div>
+            <ul className="flex flex-wrap gap-2">
+              {salesmen.map((b) => (
+                <li key={b.name} className="flex items-center gap-2 rounded-full border border-slate-200 py-1 pr-3 pl-1 text-sm">
+                  <Avatar name={b.name} size="sm" /><span>{b.name}</span><span className="text-slate-500 tabular-nums">{b.orders}×</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        <button className="btn-ghost" onClick={() => onTab('transaksi')}><ShoppingBag className="size-4" aria-hidden />Lihat transaksi</button>
       </section>
 
       <section className="card space-y-2">
-        <h2 className="font-semibold">Identitas</h2>
-        <dl className="space-y-1 text-sm">
+        <h2 className="flex items-center gap-2 font-semibold"><UserRound className="size-4 text-slate-400" aria-hidden />Identitas</h2>
+        <dl className="space-y-1.5 text-sm">
           <Row label="Tanggal lahir" value={c.birth_date ? formatDate(c.birth_date) : '—'} />
           <Row label="Email" value={c.email ?? '—'} />
-          <Row label="Alamat" value={c.address_text ?? '—'} />
-          <Row label="Tercatat sejak" value={formatDate(c.first_seen_at)} />
+          <Row label="Alamat" value={c.address_text?.trim() && c.address_text.trim() !== '-' ? c.address_text : '—'} />
+          <Row label="Terdaftar di toko" value={c.registered_at ? formatDate(c.registered_at) : '—'} />
+          {stats.member_since && <Row label="Member sejak" value={formatDate(stats.member_since)} />}
         </dl>
+        {c.is_store && !c.birth_date && <Notice tone="warning">Tanggal lahir belum ada. Minta kasir mengisinya di kontak Jubelio POS.</Notice>}
         {contacts.length > 0 && (
           <div className="text-sm">
-            <div className="font-medium text-stone-700">Kontak Jubelio ({contacts.length})</div>
-            <ul className="text-stone-600">{contacts.map((k) => <li key={k.jubelio_contact_id}>{k.name}{k.category ? ` · ${k.category.replace(/^[A-Z-]+\d* - /, '')}` : ''}</li>)}</ul>
+            <div className="font-medium text-slate-700">Kontak Jubelio ({contacts.length})</div>
+            <ul className="text-slate-600">{contacts.map((k) => <li key={k.jubelio_contact_id}>{k.name}{k.category ? ` · ${k.category.replace(/^[A-Z-]+\d* - /, '')}` : ''}</li>)}</ul>
           </div>
         )}
       </section>
 
       <section className="card space-y-2 lg:col-span-2">
         <h2 className="font-semibold">Hasil kulit terakhir</h2>
-        {analyses.isLoading ? <p className="text-sm text-stone-500">Memuat…</p> : !last ? <p className="text-sm text-stone-600">Belum pernah cek kulit LineVu.</p> : (
+        {analyses.isLoading ? <p className="text-sm text-slate-500">Memuat…</p> : !last ? <p className="text-sm text-slate-600">Belum pernah cek kulit LineVu.</p> : (
           <>
             <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <Stat label="Tanggal" value={formatDate(last.measured_at)} />
@@ -151,7 +176,7 @@ function SummaryTab({ d, onTab }: { d: Detail; onTab: (t: Tab) => void }) {
 
       <section className="card space-y-2">
         <h2 className="font-semibold">Follow up aktif</h2>
-        {upcoming.length === 0 ? <p className="text-sm text-stone-600">Tidak ada.</p> : (
+        {upcoming.length === 0 ? <p className="text-sm text-slate-600">Tidak ada.</p> : (
           <ul className="space-y-1 text-sm">{upcoming.map((f) => <li key={f.id}>{formatDate(f.planned_date)} · {f.products?.name ?? f.product_text ?? 'Follow up'}</li>)}</ul>
         )}
       </section>
@@ -235,16 +260,16 @@ function NotesCard({ customer: c }: { customer: Detail['customer'] }) {
             {save.error && <span className="text-sm text-red-700">{(save.error as Error).message}</span>}
           </div>
         </>
-      ) : <p className="text-sm whitespace-pre-wrap text-stone-700">{c.notes || '—'}</p>}
+      ) : <p className="text-sm whitespace-pre-wrap text-slate-700">{c.notes || '—'}</p>}
     </section>
   );
 }
 
 const Stat = ({ label, value, hint }: { label: string; value: ReactNode; hint?: string }) => (
-  <div><dt className="text-xs text-stone-500">{label}</dt><dd className="text-lg font-semibold">{value}</dd>{hint && <dd className="text-xs text-stone-500">{hint}</dd>}</div>
+  <div><dt className="text-xs text-slate-500">{label}</dt><dd className="text-lg font-semibold">{value}</dd>{hint && <dd className="text-xs text-slate-500">{hint}</dd>}</div>
 );
 const Row = ({ label, value }: { label: string; value: string }) => (
-  <div className="flex gap-2"><dt className="w-28 shrink-0 text-stone-500">{label}</dt><dd className="text-stone-800">{value}</dd></div>
+  <div className="flex gap-2"><dt className="w-32 shrink-0 text-slate-500">{label}</dt><dd className="text-slate-800">{value}</dd></div>
 );
 
 const ORDERS_PAGE = 20;
@@ -269,26 +294,26 @@ function OrdersTab({ customerId }: { customerId: string }) {
     <div className="space-y-3">
       <section className="card overflow-x-auto p-0">
         <table className="w-full text-sm">
-          <thead className="bg-stone-50 text-left text-stone-600">
+          <thead className="bg-slate-50 text-left text-slate-600">
             <tr><th className="p-3">Tanggal</th><th className="p-3">Nomor</th><th className="p-3">Channel</th><th className="p-3">Status</th><th className="p-3 text-right">Total</th><th className="p-3" /></tr>
           </thead>
           <tbody>
             {orders.isLoading && <tr><td className="p-3" colSpan={6}>Memuat…</td></tr>}
-            {orders.data?.rows.length === 0 && <tr><td className="p-3 text-stone-500" colSpan={6}>Belum ada transaksi.</td></tr>}
+            {orders.data?.rows.length === 0 && <tr><td className="p-3 text-slate-500" colSpan={6}>Belum ada transaksi.</td></tr>}
             {orders.data?.rows.map((o) => (
               <Fragment key={o.id}>
-                <tr className="border-t border-stone-100">
+                <tr className="border-t border-slate-100">
                   <td className="p-3 whitespace-nowrap">{formatDateTime(o.ordered_at)}</td>
                   <td className="p-3 font-mono text-xs">{o.order_no}</td>
                   <td className="p-3">{CHANNEL_LABEL[o.channel]}</td>
-                  <td className="p-3"><span className={o.status === 'COMPLETED' ? 'text-emerald-700' : o.status === 'CANCELED' ? 'text-stone-400' : ''}>{orderStatusLabel(o.status)}</span></td>
+                  <td className="p-3"><span className={o.status === 'COMPLETED' ? 'text-emerald-700' : o.status === 'CANCELED' ? 'text-slate-400' : ''}>{orderStatusLabel(o.status)}</span></td>
                   <td className="p-3 text-right whitespace-nowrap">{formatRupiah(o.grand_total)}</td>
                   <td className="p-3 text-right"><button className="btn-ghost min-h-9 px-3 text-xs" onClick={() => setOpen(open === o.id ? null : o.id)}>{open === o.id ? 'Tutup' : `${o.order_items.length} item`}</button></td>
                 </tr>
                 {open === o.id && (
-                  <tr className="bg-stone-50"><td colSpan={6} className="px-3 pb-3">
+                  <tr className="bg-slate-50"><td colSpan={6} className="px-3 pb-3">
                     <ul className="space-y-1">{o.order_items.map((i, n) => (
-                      <li key={n} className="flex justify-between gap-3"><span>{formatNumber(i.qty)} × {i.product_name}{i.sku && <span className="ml-2 text-xs text-stone-500">{i.sku}</span>}</span><span>{formatRupiah(i.unit_price)}</span></li>
+                      <li key={n} className="flex justify-between gap-3"><span>{formatNumber(i.qty)} × {i.product_name}{i.sku && <span className="ml-2 text-xs text-slate-500">{i.sku}</span>}</span><span>{formatRupiah(i.unit_price)}</span></li>
                     ))}</ul>
                   </td></tr>
                 )}
@@ -300,7 +325,7 @@ function OrdersTab({ customerId }: { customerId: string }) {
       {pages > 1 && (
         <nav className="flex items-center justify-between" aria-label="Halaman transaksi">
           <button className="btn-ghost" disabled={page === 0} onClick={() => setPage(page - 1)}>← Lebih baru</button>
-          <span className="text-sm text-stone-600">Halaman {page + 1} dari {pages}</span>
+          <span className="text-sm text-slate-600">Halaman {page + 1} dari {pages}</span>
           <button className="btn-ghost" disabled={page + 1 >= pages} onClick={() => setPage(page + 1)}>Lebih lama →</button>
         </nav>
       )}
@@ -308,11 +333,13 @@ function OrdersTab({ customerId }: { customerId: string }) {
   );
 }
 
-function FollowupsTab({ customer }: { customer: Detail['customer'] }) {
+function FollowupsTab({ customer, startCreating, onCreateDone }: { customer: Detail['customer']; startCreating?: boolean; onCreateDone?: () => void }) {
   const { profile } = useAuth();
   const f = useFollowups(customer.id);
   const analyses = useAnalyses(customer.id);
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState(!!startCreating);
+  // the header button can ask for a new follow-up while this tab is already open
+  useEffect(() => { if (startCreating) setCreating(true); }, [startCreating]);
   const last = analyses.data?.[analyses.data.length - 1];
   const lastCheck = last ? { measured_at: last.measured_at, skin_type: last.skin_type, moisture_total: last.moisture_total, bad: badMetrics(last) } : null;
   const card = { id: customer.id, name: customer.display_name, phone: customer.phone, do_not_contact: customer.do_not_contact };
@@ -321,9 +348,9 @@ function FollowupsTab({ customer }: { customer: Detail['customer'] }) {
   return (
     <div className="max-w-3xl space-y-4">
       {canCreate && !creating && <button className="btn-primary" onClick={() => setCreating(true)}>Buat follow up</button>}
-      {creating && <FollowupForm customer={card} lastCheck={lastCheck} onDone={() => setCreating(false)} />}
-      {f.isLoading && <p className="text-stone-500">Memuat…</p>}
-      {f.data?.length === 0 && !creating && <p className="card text-stone-600">Belum ada follow up.</p>}
+      {creating && <FollowupForm customer={card} lastCheck={lastCheck} onDone={() => { setCreating(false); onCreateDone?.(); }} />}
+      {f.isLoading && <p className="text-slate-500">Memuat…</p>}
+      {f.data?.length === 0 && !creating && <p className="card text-slate-600">Belum ada follow up.</p>}
       <ul className="space-y-3">{f.data?.map((x) => <FollowupCard key={x.id} f={x} customer={card} today={today} />)}</ul>
     </div>
   );

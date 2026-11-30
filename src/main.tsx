@@ -12,11 +12,12 @@ const UploadPage = lazy(() => import('./features/linevu/UploadPage').then((m) =>
 const HomePage = lazy(() => import('./features/dashboard/HomePage').then((m) => ({ default: m.HomePage })));
 const FollowupsPage = lazy(() => import('./features/followups/FollowupsPage').then((m) => ({ default: m.FollowupsPage })));
 const TemplatesPage = lazy(() => import('./features/followups/TemplatesPage').then((m) => ({ default: m.TemplatesPage })));
+const DataQualityPage = lazy(() => import('./features/admin/DataQualityPage').then((m) => ({ default: m.DataQualityPage })));
 const StoragePage = lazy(() => import('./features/admin/StoragePage').then((m) => ({ default: m.StoragePage })));
 const CustomersPage = lazy(() => import('./features/customers/CustomersPage').then((m) => ({ default: m.CustomersPage })));
 const CustomerPage = lazy(() => import('./features/customers/CustomerPage').then((m) => ({ default: m.CustomerPage })));
 const ReviewPage = lazy(() => import('./features/linevu/ReviewPage').then((m) => ({ default: m.ReviewPage })));
-const page = (el: ReactNode) => <Suspense fallback={<p className="p-6 text-stone-500">Memuat…</p>}>{el}</Suspense>;
+const page = (el: ReactNode) => <Suspense fallback={<p className="p-6 text-slate-500">Memuat…</p>}>{el}</Suspense>;
 import { Layout } from './app/Layout';
 import type { Role } from './lib/username';
 
@@ -24,7 +25,7 @@ const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 30
 
 function RequireAuth({ roles, children }: { roles?: Role[]; children: ReactNode }) {
   const { loading, profile } = useAuth();
-  if (loading) return <p className="p-6 text-stone-500">Memuat…</p>;
+  if (loading) return <p className="p-6 text-slate-500">Memuat…</p>;
   if (!profile) return <Navigate to="/masuk" replace />;
   if (roles && !roles.includes(profile.role)) return <p className="p-6">Anda tidak punya akses ke halaman ini.</p>;
   return children;
@@ -45,6 +46,7 @@ createRoot(document.getElementById('root')!).render(
               <Route path="review" element={<RequireAuth roles={['admin', 'ba', 'developer']}>{page(<ReviewPage />)}</RequireAuth>} />
               <Route path="followup" element={page(<FollowupsPage />)} />
               <Route path="template" element={page(<TemplatesPage />)} />
+              <Route path="kualitas-data" element={<RequireAuth roles={['admin', 'developer']}>{page(<DataQualityPage />)}</RequireAuth>} />
               <Route path="penyimpanan" element={<RequireAuth roles={['admin', 'developer']}>{page(<StoragePage />)}</RequireAuth>} />
               <Route path="sinkronisasi" element={<SyncPage />} />
               <Route path="pengguna" element={<RequireAuth roles={['admin']}><UsersPage /></RequireAuth>} />

@@ -42,7 +42,7 @@ Perintah lain:
 src/features/   auth, admin (pengguna, penyimpanan), sync, dashboard, linevu, customers (daftar, profil 360°), followups (WA, template)
 src/lib/        supabase, username, phone (§7.2), photo (kompresi otomatis), jubelio-map, format, labels, skin-labels
 src/pdf/        parser LineVu: template.ts (koordinat), extract, digits, validate
-netlify/functions/  admin-users (FR-A2), sync-run (tombol Sync), sync-scheduled (02.00 WIB), sync-jubelio-background
+netlify/functions/  admin-users (FR-A2), sync-run (tombol Sync), sync-scheduled (02.00 WIB), sync-hourly (09–18 WIB), sync-jubelio-background
 netlify/lib/        jubelio (klien API), sync (mesin sync), server (helper bersama)
 supabase/migrations/ skema + RLS + grant (wajib eksplisit, lihat PRD §13)
 supabase/tests/      uji RLS, sync (API Jubelio tiruan), LineVu, pelanggan, follow up/dashboard/hapus permanen
@@ -97,6 +97,18 @@ e2e/                 uji browser Playwright (npm run test:e2e)
 - **Hapus permanen** (admin, di Ringkasan profil): pelanggan + analisis + foto + follow up; order Jubelio tetap sebagai
   penjualan tanpa nama dan kontaknya tidak diimpor lagi oleh sync.
 - **Backup mingguan terenkripsi** lewat GitHub Actions + prosedur restore: [docs/backup-restore.md](docs/backup-restore.md).
+
+## Sprint 1 — fokus Primaderma Center
+
+- **Data POS lengkap**: penjual (= BA), kasir, metode bayar, promo & hadiah, poin; detail kontak pelanggan toko
+  (tanggal daftar, tanggal lahir, jenis kelamin) dibaca mingguan. Order POS lama dibaca ulang sekali (`ORDER_DETAIL_VERSION`).
+- **Pelanggan Toko** = pernah belanja di POS, kategori Primaderma Center/HO/Event/Atopan, atau pernah cek LineVu.
+  Daftar pelanggan & dashboard default ke segmen ini. **Member** = pernah belanja di POS (aturan membership menyusul).
+- **BA**: penjual Jubelio ditautkan ke akun di halaman Pengguna → "Pelanggan saya", kinerja BA di dashboard.
+- **Kualitas Data** (admin/developer): yang perlu dirapikan di Jubelio. Alur kasir: [docs/alur-data-pos.md](docs/alur-data-pos.md).
+- **Sync per jam** 09.00–18.00 WIB (`sync-hourly`): order yang berubah + pelanggan baru dari kasir; sync lengkap tetap 02.00.
+- **Tampilan baru**: token desain di `src/index.css` (coral #FF9D9D + navy #293681, kontras WCAG dicek), komponen di
+  `src/components/ui.tsx`, ikon Lucide, font Inter (self-hosted). Screenshot: `npm run test:e2e -- e2e/screens.spec.ts`.
 
 ## Rilis ke production
 

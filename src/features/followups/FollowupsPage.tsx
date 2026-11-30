@@ -1,7 +1,9 @@
 // FR-F5: all follow-ups with filters (status, planned date, BA). Default: still planned, most urgent first.
 import { useSearchParams } from 'react-router';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { MessageCircle } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { EmptyState, Notice, PageHeader } from '../../components/ui';
 import { formatNumber } from '../../lib/format';
 import { FOLLOWUP_STATUS_LABEL } from '../../lib/labels';
 import { FOLLOWUP_COLUMNS, FollowupCard, useStaffNames, type Followup } from './Followups';
@@ -40,10 +42,8 @@ export function FollowupsPage() {
 
   return (
     <div className="max-w-4xl space-y-5">
-      <div>
-        <h1 className="text-2xl font-semibold">Follow Up</h1>
-        <p className="text-sm text-stone-600">Buat follow up dari halaman profil pelanggan (tab Follow Up). WhatsApp dibuka di perangkat Anda; tekan kirim sendiri lalu tandai terkirim.</p>
-      </div>
+      <PageHeader icon={MessageCircle} title="Follow Up"
+        description="Buat follow up dari profil pelanggan. WhatsApp dibuka di perangkat Anda; tekan kirim sendiri lalu tandai terkirim." />
       <div className="card grid gap-3 sm:grid-cols-4">
         <label className="block"><span className="label">Status</span>
           <select className="input" value={status} onChange={(e) => set('status', e.target.value)}>
@@ -58,9 +58,9 @@ export function FollowupsPage() {
             {Object.entries(staff.data ?? {}).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
           </select></label>
       </div>
-      {list.error && <p className="text-red-700">{(list.error as Error).message}</p>}
-      {list.data && <p className="text-sm text-stone-600">{formatNumber(list.data.count)} follow up{list.data.count > LIMIT ? ` (menampilkan ${LIMIT} pertama)` : ''}</p>}
-      {list.data?.rows.length === 0 && <p className="card text-stone-600">Tidak ada follow up dengan filter ini.</p>}
+      {list.error && <Notice tone="danger">{(list.error as Error).message}</Notice>}
+      {list.data && <p className="text-sm text-slate-600">{formatNumber(list.data.count)} follow up{list.data.count > LIMIT ? ` (menampilkan ${LIMIT} pertama)` : ''}</p>}
+      {list.data?.rows.length === 0 && <EmptyState icon={MessageCircle} title="Tidak ada follow up" description="Tidak ada follow up dengan filter ini. Buat follow up baru dari profil pelanggan." />}
       <ul className={`space-y-3 ${list.isFetching ? 'opacity-70' : ''}`}>
         {list.data?.rows.map((f) => <FollowupCard key={f.id} f={f} customer={list.data!.customers[f.customer_id]} showCustomer today={today} />)}
       </ul>

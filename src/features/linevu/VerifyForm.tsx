@@ -104,12 +104,12 @@ function MetricBlock({ metric, page, zones, draft, flags, errors, num, select, o
   const flagged = Object.keys({ ...flags, ...errors }).filter((k) => k.startsWith(base + '.')).length;
   return (
     // sections with flagged values start open; only a click by the BA moves the preview (not the initial open)
-    <details className="rounded-lg border border-stone-200 bg-white" open={flagged > 0} onFocusCapture={() => onShowPage(page)}>
+    <details className="rounded-lg border border-slate-200 bg-white" open={flagged > 0} onFocusCapture={() => onShowPage(page)}>
       <summary className="flex min-h-11 cursor-pointer items-center justify-between px-3 font-medium" onClick={() => onShowPage(page)}>
-        <span>{METRIC_LABEL[metric]} <span className="text-sm font-normal text-stone-500">· hal. {page}</span></span>
+        <span>{METRIC_LABEL[metric]} <span className="text-sm font-normal text-slate-500">· hal. {page}</span></span>
         {flagged > 0 && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-800">{flagged} perlu dicek</span>}
       </summary>
-      <div className="space-y-3 border-t border-stone-100 p-3">
+      <div className="space-y-3 border-t border-slate-100 p-3">
         <div className="grid grid-cols-3 gap-3">
           {num(`${base}.avg_value`, 'Rata-rata (Avg)')}
           {num(`${base}.age_group_avg`, 'Avg kelompok usia')}
@@ -119,13 +119,13 @@ function MetricBlock({ metric, page, zones, draft, flags, errors, num, select, o
         </div>
         <div className="overflow-x-auto">
           <table className="text-sm">
-            <thead><tr className="text-stone-600"><th className="pr-2 text-left font-normal">Zona</th>
+            <thead><tr className="text-slate-600"><th className="pr-2 text-left font-normal">Zona</th>
               {zones.map((z) => <th key={z} className="w-16 px-1 font-medium">{z}</th>)}</tr></thead>
             <tbody>
-              <tr><td className="pr-2 text-stone-600">Nilai</td>{zones.map((z) => <td key={z} className="px-1 py-1">{num(`${base}.zones.${z}.value`, `${METRIC_LABEL[metric]} zona ${z}`, { compact: true })}</td>)}</tr>
-              <tr><td className="pr-2 text-stone-600">Kel. usia</td>{zones.map((z) => <td key={z} className="px-1 py-1">{num(`${base}.zones.${z}.age_group_value`, `Kelompok usia zona ${z}`, { compact: true })}</td>)}</tr>
+              <tr><td className="pr-2 text-slate-600">Nilai</td>{zones.map((z) => <td key={z} className="px-1 py-1">{num(`${base}.zones.${z}.value`, `${METRIC_LABEL[metric]} zona ${z}`, { compact: true })}</td>)}</tr>
+              <tr><td className="pr-2 text-slate-600">Kel. usia</td>{zones.map((z) => <td key={z} className="px-1 py-1">{num(`${base}.zones.${z}.age_group_value`, `Kelompok usia zona ${z}`, { compact: true })}</td>)}</tr>
               {hasToneIndex(metric) && (
-                <tr><td className="pr-2 text-stone-600">Indeks</td>{zones.map((z) => <td key={z} className="px-1 py-1">{num(`${base}.zones.${z}.skin_tone_index`, `Indeks warna kulit zona ${z}`, { compact: true })}</td>)}</tr>
+                <tr><td className="pr-2 text-slate-600">Indeks</td>{zones.map((z) => <td key={z} className="px-1 py-1">{num(`${base}.zones.${z}.skin_tone_index`, `Indeks warna kulit zona ${z}`, { compact: true })}</td>)}</tr>
               )}
             </tbody>
           </table>

@@ -3,7 +3,7 @@ import { supabase } from '../../lib/supabase';
 
 export interface SyncRun {
   id: string;
-  trigger: 'scheduled' | 'manual';
+  trigger: 'scheduled' | 'manual' | 'hourly';
   status: 'queued' | 'running' | 'succeeded' | 'failed';
   started_at: string;
   finished_at: string | null;
@@ -11,10 +11,13 @@ export interface SyncRun {
   error_text: string | null;
   requested_by: string | null;
   stats: {
-    phase?: 'products' | 'contacts' | 'orders' | 'done';
+    mode?: 'full' | 'light';
+    phase?: 'products' | 'contacts' | 'contact_details' | 'orders' | 'new_contacts' | 'done';
+    new_contacts?: { read: number; failed: number[] };
     products?: { new: number; changed: number };
     contacts?: { new: number; changed: number; customers_new: number; page: number; pages: number | null };
-    orders?: { new: number; changed: number; items: number; failed: number; mode: 'backfill' | 'incremental' | null; page: number; pages: number | null };
+    contact_details?: { read: number; failed: number };
+    orders?: { new: number; changed: number; items: number; failed: number; mode: 'refresh' | 'backfill' | 'incremental' | null; page: number; pages: number | null };
     errors?: string[];
   };
 }

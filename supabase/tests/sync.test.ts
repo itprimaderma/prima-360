@@ -20,8 +20,12 @@ const URL_ = env?.API_URL, ANON = env?.ANON_KEY, SERVICE = env?.SERVICE_ROLE_KEY
 const opts = { auth: { persistSession: false, autoRefreshToken: false } };
 
 // fictional ids/numbers far away from anything real
-const C = { a: 9_100_001, b: 9_100_002, mp: 9_100_003, placeholder: -9_100_004 };
+const C = { a: 9_100_001, b: 9_100_002, mp: 9_100_003, placeholder: -9_100_004, counter: 9_100_005 };
+const PHONE3_NORM = '6281200003333';
 const ITEM = 9_300_001;
+const SALESMAN = 9_400_001;
+// the local DB also holds real data: keep the contact-details and POS-refresh phases inside the fictional ranges
+const SCOPE = { contacts: [9_100_000, 9_199_999] as [number, number], orders: [9_200_000, 9_299_999] as [number, number] };
 const PHONE = '081200001111', PHONE_NORM = '6281200001111', PHONE2_NORM = '6281200002222';
 // timestamps relative to now: the backfill puts the cursor at its start time, later edits are newer than that
 const BASE = Date.now();
@@ -41,8 +45,10 @@ class FakeJubelio implements JubelioApi {
   addOrder(id: number, contact: number, modified: string, status = 'COMPLETED') {
     const list = { salesorder_id: id, salesorder_no: `SO-${id}`, transaction_date: t(-50_000), is_paid: true, grand_total: '50000.0000',
       internal_status: status, channel_name: 'JUBELIO-POS', last_modified: modified };
-    this.orders.set(id, { list, detail: { ...list, contact_id: contact,
-      items: [{ salesorder_detail_id: id + 1_000_000, item_id: ITEM, item_code: `UJI-${ITEM}`, item_name: 'Krim Uji 10 g', qty: '2', price: '25000' }] } });
+    this.orders.set(id, { list, detail: { ...list, contact_id: contact, location_name: 'Pusat', salesmen_id: SALESMAN,
+      salesmen_name: 'BA Uji', username: 'kasir.uji', pos_payment: [{ payment_name: 'QRIS', payment_amount: '50000' }],
+      items: [{ salesorder_detail_id: id + 1_000_000, item_id: ITEM, item_code: `UJI-${ITEM}`, item_name: 'Krim Uji 10 g', qty: '2', price: '25000' },
+              { salesorder_detail_id: id + 2_000_000, item_id: ITEM, item_code: `UJI-${ITEM}`, item_name: 'Krim Uji 10 g', qty: '1', price: '0', is_free_gift: true, promotion_name: 'Buy2Get3' }] } });
   }
 
   async get<T>(path: string): Promise<T> {
@@ -51,6 +57,13 @@ class FakeJubelio implements JubelioApi {
     const slice = (rows: any[]) => ({ data: rows.slice((page - 1) * size, page * size), totalCount: rows.length }) as T;
     if (u.pathname === '/inventory/items/') return slice(this.products);
     if (u.pathname === '/contacts/customers/') return slice([...this.contacts].sort((a, b) => a.contact_id - b.contact_id));
+    const cd = u.pathname.match(/^\/contacts\/(\d+)$/);
+    if (cd) {
+      const c = this.contacts.find((x) => x.contact_id === Number(cd[1]));
+      if (!c) throw new Error('HTTP 404');
+      return { ...c, created_date: '2025-09-01T03:00:00.000Z', b_birthday: c.contact_id === C.a ? '1991-04-05' : null,
+               b_sex: c.contact_id === C.a ? 'P' : null, is_loyalty_member: false } as T;
+    }
     const m = u.pathname.match(/^\/sales\/orders\/(\d+)$/);
     if (m) {
       if (this.failDetail.has(Number(m[1]))) throw new Error('HTTP 503');
@@ -69,11 +82,11 @@ vi.setConfig({ hookTimeout: 60_000, testTimeout: 60_000 });
 
 let svc: SupabaseClient;
 const api = new FakeJubelio();
-const run = async (deadline = Date.now() + 60_000) => {
-  const r = await startRun(svc, 'manual', null);
+const run = async (deadline = Date.now() + 60_000, trigger: 'manual' | 'hourly' = 'manual') => {
+  const r = await startRun(svc, trigger, null);
   if ('conflict' in r) throw new Error('unexpected conflict');
-  let result = await syncStep(r.id, { db: svc, api, deadline, pageSize: 2, concurrency: 2 });
-  while (result === 'continue') result = await syncStep(r.id, { db: svc, api, deadline: Date.now() + 60_000, pageSize: 2 });
+  let result = await syncStep(r.id, { db: svc, api, deadline, pageSize: 2, concurrency: 2, scope: SCOPE });
+  while (result === 'continue') result = await syncStep(r.id, { db: svc, api, deadline: Date.now() + 60_000, pageSize: 2, scope: SCOPE });
   const { data } = await svc.from('sync_runs').select('*').eq('id', r.id).single();
   return data!;
 };
@@ -88,20 +101,28 @@ async function cleanup() {
   await svc.from('orders').delete().gte('jubelio_order_id', 9_200_000).lt('jubelio_order_id', 9_300_000);
   await svc.from('jubelio_contacts').delete().in('jubelio_contact_id', ids);
   await svc.from('customers').delete().in('id', (cs ?? []).map((c) => c.customer_id).filter(Boolean));
-  await svc.from('customers').delete().in('phone_normalized', [PHONE_NORM, PHONE2_NORM]);
+  await svc.from('customers').delete().in('phone_normalized', [PHONE_NORM, PHONE2_NORM, PHONE3_NORM]);
   await svc.from('products').delete().eq('jubelio_item_id', ITEM);
+  await svc.from('jubelio_salesmen').delete().eq('salesman_id', SALESMAN);
   await svc.from('sync_cursors').delete().eq('source', 'orders');
   await svc.from('sync_runs').delete().in('status', ['queued', 'running']);
 }
 
 describe.skipIf(!URL_)('Jubelio sync engine (local Supabase, fake API)', () => {
+  // the local DB may hold a real sync cursor (npm run sync:local); the tests need a fresh one, then put it back
+  let savedCursor: Record<string, unknown> | null = null;
   beforeAll(async () => {
     process.env.SUPABASE_SERVICE_ROLE_KEY = SERVICE;
     svc = createClient(URL_!, SERVICE!, opts);
+    savedCursor = (await svc.from('sync_cursors').select('*').eq('source', 'orders').maybeSingle()).data;
     await cleanup();
     for (let i = 1; i <= 5; i++) api.addOrder(9_200_000 + i, i === 5 ? C.mp : C.a, t(-40_000 + i));
   });
-  afterAll(async () => { if (svc) await cleanup(); });
+  afterAll(async () => {
+    if (!svc) return;
+    await cleanup();
+    if (savedCursor) await svc.from('sync_cursors').upsert(savedCursor);
+  });
 
   it('first run backfills and groups contacts by valid number (FR-S5)', async () => {
     const r = await run();
@@ -120,10 +141,34 @@ describe.skipIf(!URL_)('Jubelio sync engine (local Supabase, fake API)', () => {
 
     const o = await orderRow(9_200_001);
     expect(o).toMatchObject({ customer_id: a.customer_id, status: 'COMPLETED', channel: 'pos', grand_total: 50000 });
-    expect(o.order_items).toHaveLength(1);
-    expect(o.order_items[0]).toMatchObject({ qty: 2, unit_price: 25000 });
+    expect(o.order_items).toHaveLength(2);
+    expect(o.order_items.find((i: any) => i.qty === 2)).toMatchObject({ qty: 2, unit_price: 25000 });
     expect(o.order_items[0].product_id).toBeTruthy();
     expect((await orderRow(9_200_005)).customer_id).toBe(mp.customer_id);
+  });
+
+  it('stores POS details (salesman = BA, cashier, payment, free gifts) and store contacts\' details', async () => {
+    const { data: o } = await svc.from('orders')
+      .select('location_name, salesman_id, salesman_name, cashier, payment_methods, detail_version, order_items(is_free_gift, promotion_name)')
+      .eq('jubelio_order_id', 9_200_001).single();
+    expect(o).toMatchObject({ location_name: 'Pusat', salesman_id: SALESMAN, salesman_name: 'BA Uji', cashier: 'kasir.uji', payment_methods: ['QRIS'], detail_version: 2 });
+    expect(o!.order_items.filter((i: any) => i.is_free_gift)).toEqual([{ is_free_gift: true, promotion_name: 'Buy2Get3' }]);
+    expect((await svc.from('jubelio_salesmen').select('name, profile_id').eq('salesman_id', SALESMAN).single()).data).toEqual({ name: 'BA Uji', profile_id: null });
+
+    // contact a is a "Primaderma Center" customer → its details are read; birthday/gender fill the customer
+    const { data: jc } = await svc.from('jubelio_contacts').select('registered_at, birth_date, gender, customer_id').eq('jubelio_contact_id', C.a).single();
+    expect(jc).toMatchObject({ birth_date: '1991-04-05', gender: 'female' });
+    expect(jc!.registered_at).toBeTruthy();
+    const { data: cust } = await svc.from('customers').select('birth_date, gender').eq('id', jc!.customer_id).single();
+    expect(cust).toEqual({ birth_date: '1991-04-05', gender: 'female' });
+  });
+
+  it('re-reads POS orders stored by an older mapping, once', async () => {
+    await svc.from('orders').update({ detail_version: 1, salesman_id: null, salesman_name: null }).eq('jubelio_order_id', 9_200_003);
+    const r = await run();
+    expect(r.status).toBe('succeeded');
+    const { data } = await svc.from('orders').select('detail_version, salesman_name').eq('jubelio_order_id', 9_200_003).single();
+    expect(data).toEqual({ detail_version: 2, salesman_name: 'BA Uji' });
   });
 
   it('a second run changes nothing (idempotent)', async () => {
@@ -134,7 +179,7 @@ describe.skipIf(!URL_)('Jubelio sync engine (local Supabase, fake API)', () => {
     expect(r.stats.contacts).toMatchObject({ new: 0, changed: 0, customers_new: 0 });
     expect(r.stats.orders).toMatchObject({ new: 0, changed: 0 });
     expect(await links()).toEqual(before); // no customer re-created or re-linked
-    expect((await orderRow(9_200_001)).order_items).toHaveLength(1);
+    expect((await orderRow(9_200_001)).order_items).toHaveLength(2);
   });
 
   it('incremental run picks up modified orders and new contacts move orders along', async () => {
@@ -171,17 +216,30 @@ describe.skipIf(!URL_)('Jubelio sync engine (local Supabase, fake API)', () => {
     api.failDetail.clear();
     const r2 = await run();
     expect(r2.stats.orders.failed).toBe(0);
-    expect((await orderRow(9_200_007)).order_items).toHaveLength(1);
+    expect((await orderRow(9_200_007)).order_items).toHaveLength(2);
+  });
+
+  it('hourly light run: only changed orders, and a customer created at the counter today is read and linked', async () => {
+    api.contacts.push({ contact_id: C.counter, contact_name: 'Baru Kasir', mobile: '081200003333', phone: null, category_display: 'Pelanggan Primaderma Center' });
+    api.addOrder(9_200_009, C.counter, t(30));
+    const r = await run(Date.now() + 60_000, 'hourly');
+    expect(r).toMatchObject({ status: 'succeeded', trigger: 'hourly' });
+    expect(r.stats).toMatchObject({ mode: 'light', products: { new: 0, changed: 0 }, new_contacts: { read: 1 } });
+    expect(r.stats.contacts.page).toBe(1); // the full contact list was not read
+    const { data: jc } = await svc.from('jubelio_contacts').select('customer_id, phone_normalized, registered_at').eq('jubelio_contact_id', C.counter).single();
+    expect(jc).toMatchObject({ phone_normalized: PHONE3_NORM });
+    expect(jc!.registered_at).toBeTruthy();
+    expect((await orderRow(9_200_009)).customer_id).toBe(jc!.customer_id);
   });
 
   it('stops at the deadline and resumes from the saved position (FR-S3)', async () => {
     const r = await startRun(svc, 'manual', null);
     if ('conflict' in r) throw new Error('conflict');
-    expect(await syncStep(r.id, { db: svc, api, deadline: Date.now() - 1, pageSize: 2 })).toBe('continue');
+    expect(await syncStep(r.id, { db: svc, api, deadline: Date.now() - 1, pageSize: 2, scope: SCOPE })).toBe('continue');
     const { data: mid } = await svc.from('sync_runs').select('status, heartbeat_at').eq('id', r.id).single();
     expect(mid).toMatchObject({ status: 'running' });
     expect(mid!.heartbeat_at).toBeTruthy();
-    expect(await syncStep(r.id, { db: svc, api, deadline: Date.now() + 60_000, pageSize: 2 })).toBe('done');
+    expect(await syncStep(r.id, { db: svc, api, deadline: Date.now() + 60_000, pageSize: 2, scope: SCOPE })).toBe('done');
     expect((await svc.from('sync_runs').select('status').eq('id', r.id).single()).data!.status).toBe('succeeded');
   });
 

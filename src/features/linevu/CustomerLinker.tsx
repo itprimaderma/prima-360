@@ -15,7 +15,7 @@ interface Candidate {
 const STRENGTH = {
   strong: { label: 'Kuat', cls: 'bg-emerald-100 text-emerald-800', hint: 'Nomor HP sama dan nama mirip' },
   check: { label: 'Perlu dicek', cls: 'bg-amber-100 text-amber-800', hint: 'Nomor HP sama tetapi nama berbeda (mungkin anggota keluarga)' },
-  weak: { label: 'Lemah', cls: 'bg-stone-200 text-stone-700', hint: 'Hanya nama yang mirip' },
+  weak: { label: 'Lemah', cls: 'bg-slate-200 text-slate-700', hint: 'Hanya nama yang mirip' },
 } as const;
 
 type Choice = { kind: 'existing'; c: Candidate } | { kind: 'new' } | { kind: 'later' } | null;
@@ -81,20 +81,20 @@ export function CustomerLinker({ linevuName, analysisId, allowLater, onChange }:
 
       <fieldset className="space-y-2">
         <legend className="label">Pilih pelanggan</legend>
-        {cands.isFetching && <p className="text-sm text-stone-500">Mencari kandidat…</p>}
+        {cands.isFetching && <p className="text-sm text-slate-500">Mencari kandidat…</p>}
         {cands.error && <p className="text-sm text-red-700">{(cands.error as Error).message}</p>}
-        {cands.data?.length === 0 && <p className="text-sm text-stone-500">Tidak ada kandidat. Periksa nomor HP, atau buat pelanggan baru.</p>}
+        {cands.data?.length === 0 && <p className="text-sm text-slate-500">Tidak ada kandidat. Periksa nomor HP, atau buat pelanggan baru.</p>}
         {cands.data?.map((c) => {
           const s = STRENGTH[c.strength];
           const checked = choice?.kind === 'existing' && choice.c.customer_id === c.customer_id;
           return (
-            <div key={c.customer_id} className={`flex flex-wrap items-center gap-3 rounded-lg border p-3 ${checked ? 'border-brand-500 bg-brand-50' : 'border-stone-200'}`}>
+            <div key={c.customer_id} className={`flex flex-wrap items-center gap-3 rounded-lg border p-3 ${checked ? 'border-brand-500 bg-brand-50' : 'border-slate-200'}`}>
               <label className="flex flex-1 cursor-pointer items-center gap-3">
                 <input type="radio" name={`link-${analysisId ?? 'new'}`} className="size-5" checked={checked} onChange={() => setChoice({ kind: 'existing', c })} />
                 <span className="flex-1">
                   <span className="font-medium">{c.display_name}</span>
-                  <span className="ml-2 text-sm text-stone-600">{c.phone ?? (c.phone_status === 'masked' ? 'HP disamarkan (marketplace)' : 'tanpa HP')}</span>
-                  <span className="block text-xs text-stone-500">
+                  <span className="ml-2 text-sm text-slate-600">{c.phone ?? (c.phone_status === 'masked' ? 'HP disamarkan (marketplace)' : 'tanpa HP')}</span>
+                  <span className="block text-xs text-slate-500">
                     {[c.has_jubelio && 'Jubelio', c.has_linevu && 'LineVu'].filter(Boolean).join(' + ') || '—'}
                     {' · '}{c.order_count} order{c.last_order_at ? `, terakhir ${formatDate(c.last_order_at)}` : ''}
                   </span>
@@ -106,7 +106,7 @@ export function CustomerLinker({ linevuName, analysisId, allowLater, onChange }:
           );
         })}
 
-        <div className={`rounded-lg border p-3 ${choice?.kind === 'new' ? 'border-brand-500 bg-brand-50' : 'border-stone-200'}`}>
+        <div className={`rounded-lg border p-3 ${choice?.kind === 'new' ? 'border-brand-500 bg-brand-50' : 'border-slate-200'}`}>
           <label className="flex cursor-pointer items-center gap-3">
             <input type="radio" name={`link-${analysisId ?? 'new'}`} className="size-5" checked={choice?.kind === 'new'} onChange={() => setChoice({ kind: 'new' })} />
             <span className="font-medium">Buat pelanggan baru (hanya LineVu)</span>
@@ -114,16 +114,16 @@ export function CustomerLinker({ linevuName, analysisId, allowLater, onChange }:
           {choice?.kind === 'new' && (
             <div className="mt-2 space-y-1 pl-8">
               <input className="input" value={newName} onChange={(e) => setNewName(e.target.value)} aria-label="Nama pelanggan baru" />
-              <p className="text-xs text-stone-600">{phone.normalized ? `Nomor HP: ${phone.normalized}` : 'Tanpa nomor HP (bisa ditautkan ke data Jubelio nanti).'}</p>
+              <p className="text-xs text-slate-600">{phone.normalized ? `Nomor HP: ${phone.normalized}` : 'Tanpa nomor HP (bisa ditautkan ke data Jubelio nanti).'}</p>
               {phoneTaken && <p className="text-xs text-red-700">Nomor ini sudah dipakai pelanggan di atas. Pilih pelanggan itu.</p>}
             </div>
           )}
         </div>
 
         {allowLater && (
-          <label className={`flex cursor-pointer items-center gap-3 rounded-lg border p-3 ${choice?.kind === 'later' ? 'border-brand-500 bg-brand-50' : 'border-stone-200'}`}>
+          <label className={`flex cursor-pointer items-center gap-3 rounded-lg border p-3 ${choice?.kind === 'later' ? 'border-brand-500 bg-brand-50' : 'border-slate-200'}`}>
             <input type="radio" name={`link-${analysisId ?? 'new'}`} className="size-5" checked={choice?.kind === 'later'} onChange={() => setChoice({ kind: 'later' })} />
-            <span>Tautkan nanti <span className="text-sm text-stone-500">(masuk antrean Review Penggabungan)</span></span>
+            <span>Tautkan nanti <span className="text-sm text-slate-500">(masuk antrean Review Penggabungan)</span></span>
           </label>
         )}
       </fieldset>

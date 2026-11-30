@@ -60,11 +60,20 @@ export function mapProducts(groups: any[]): ProductRow[] {
 
 export interface OrderItemRow {
   jubelio_detail_id: number | null; item_id: number | null; sku: string | null; product_name: string; qty: number; unit_price: number;
+  is_free_gift: boolean; promotion_name: string | null;
 }
 export interface OrderRow {
   jubelio_order_id: number; jubelio_contact_id: number | null; channel: Channel; order_no: string; ordered_at: string;
-  status: string; is_paid: boolean; grand_total: number; last_modified_at: string | null; items: OrderItemRow[];
+  status: string; is_paid: boolean; grand_total: number; last_modified_at: string | null;
+  location_name: string | null; salesman_id: number | null; salesman_name: string | null; cashier: string | null;
+  payment_methods: string[]; points_gained: number; is_shipped: boolean; discount_total: number;
+  /** ORDER_DETAIL_VERSION when built from a detail; older POS rows are re-read once by the sync */
+  detail_version: number;
+  items: OrderItemRow[];
 }
+
+/** Bump when mapOrder reads more from the order detail; the sync then re-reads POS orders below this version. */
+export const ORDER_DETAIL_VERSION = 2;
 
 /**
  * `list` is the row from /sales/orders/, `detail` the one from /sales/orders/{id} (contact_id and items live only
@@ -83,6 +92,16 @@ export function mapOrder(list: any, detail: any): OrderRow {
     is_paid: Boolean(f('is_paid')),
     grand_total: rupiah(f('grand_total')),
     last_modified_at: f('last_modified') ?? null,
+    // POS details (verified on 300 orders, 30 Nov 2026): salesmen = the BA who served, username = cashier
+    location_name: text(f('location_name')),
+    salesman_id: d.salesmen_id == null ? null : Number(d.salesmen_id),
+    salesman_name: text(d.salesmen_name),
+    cashier: text(d.username ?? d.user_name),
+    payment_methods: [...new Set<string>((d.pos_payment ?? []).map((p: any) => text(p.payment_name)).filter(Boolean))],
+    points_gained: num(d.point_gained),
+    is_shipped: Boolean(d.pos_is_shipping),
+    discount_total: rupiah(d.add_disc) + rupiah(d.total_disc),
+    detail_version: detail ? ORDER_DETAIL_VERSION : 1,
     items: (d.items ?? []).map((i: any): OrderItemRow => ({
       jubelio_detail_id: i.salesorder_detail_id == null ? null : Number(i.salesorder_detail_id),
       item_id: i.item_id == null ? null : Number(i.item_id),
@@ -90,6 +109,49 @@ export function mapOrder(list: any, detail: any): OrderRow {
       product_name: text(i.item_name) ?? '(tanpa nama)',
       qty: num(i.qty),
       unit_price: rupiah(i.price),
+      is_free_gift: Boolean(i.is_free_gift),
+      promotion_name: text(i.promotion_name),
     })),
+  };
+}
+
+export interface ContactDetailRow {
+  jubelio_contact_id: number; registered_at: string | null; birth_date: string | null;
+  gender: 'female' | 'male' | null; is_loyalty_member: boolean | null;
+}
+
+/** Jubelio's sex field is free-form in practice (L/P, M/F, words); unknown values stay null. */
+export function parseGender(v: unknown): 'female' | 'male' | null {
+  const s = String(v ?? '').trim().toLowerCase();
+  if (/^(p|f|w|perempuan|wanita|female|2)$/.test(s)) return 'female';
+  if (/^(l|m|laki|laki-laki|pria|male|1)$/.test(s)) return 'male';
+  return null;
+}
+
+/** "1990-01-15", "1990-01-15T00:00:00.000Z" → "1990-01-15"; implausible years → null. */
+export function parseBirthDate(v: unknown): string | null {
+  const m = String(v ?? '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return null;
+  const y = Number(m[1]);
+  return y >= 1900 && y <= new Date().getFullYear() ? `${m[1]}-${m[2]}-${m[3]}` : null;
+}
+
+/** GET /contacts/{id} → registration date, birthday, gender, loyalty flag. */
+export function mapContactDetail(c: any): ContactDetailRow {
+  return {
+    jubelio_contact_id: Number(c.contact_id),
+    registered_at: text(c.created_date),
+    birth_date: parseBirthDate(c.b_birthday ?? c.dob),
+    gender: parseGender(c.b_sex),
+    is_loyalty_member: typeof c.is_loyalty_member === 'boolean' ? c.is_loyalty_member : null,
+  };
+}
+
+/** GET /contacts/{id} uses s_* address fields; give it the /contacts/customers/ list shape for mapContact. */
+export function contactRowFromDetail(c: any) {
+  return {
+    contact_id: c.contact_id, contact_name: c.contact_name, phone: c.phone, mobile: c.mobile, email: c.email,
+    shipping_address: c.s_address ?? c.b_address, shipping_area: c.s_area, shipping_city: c.s_city, shipping_province: c.s_province,
+    category_display: c.category_display,
   };
 }

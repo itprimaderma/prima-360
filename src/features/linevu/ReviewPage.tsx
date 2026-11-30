@@ -1,7 +1,9 @@
 // FR-M1 / FR-L7: LineVu analyses not yet linked to a customer. The system only suggests; the BA decides (§6.4).
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { CheckCircle2, GitMerge } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { EmptyState, Notice, PageHeader, Spinner } from '../../components/ui';
 import { formatDate, formatDateTime } from '../../lib/format';
 import { GENDER_LABEL } from '../../lib/skin-labels';
 import { useAuth } from '../auth/AuthProvider';
@@ -30,20 +32,18 @@ export function ReviewPage() {
 
   return (
     <div className="max-w-4xl space-y-5">
-      <div>
-        <h1 className="text-2xl font-semibold">Review Penggabungan</h1>
-        <p className="text-sm text-stone-600">Hasil LineVu yang belum tertaut ke pelanggan. Sistem hanya mengusulkan kandidat; Anda yang memutuskan.</p>
-      </div>
-      {queue.isLoading && <p className="text-stone-500">Memuat…</p>}
-      {queue.error && <p className="text-red-700">{(queue.error as Error).message}</p>}
-      {queue.data?.length === 0 && <p className="card text-stone-600">Tidak ada yang perlu ditinjau. 🎉</p>}
+      <PageHeader icon={GitMerge} title="Review Penggabungan"
+        description="Hasil LineVu yang belum tertaut ke pelanggan. Sistem hanya mengusulkan kandidat; Anda yang memutuskan." />
+      {queue.isLoading && <Spinner />}
+      {queue.error && <Notice tone="danger">{(queue.error as Error).message}</Notice>}
+      {queue.data?.length === 0 && <EmptyState icon={CheckCircle2} title="Tidak ada yang perlu ditinjau" description="Semua hasil LineVu sudah tertaut ke pelanggan." />}
       <ul className="space-y-3">
         {queue.data?.map((a) => (
           <li key={a.id} className="card space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <div className="font-medium">{a.linevu_name}</div>
-                <div className="text-sm text-stone-600">
+                <div className="text-sm text-slate-600">
                   Diukur {formatDate(a.measured_at)}
                   {a.linevu_gender && ` · ${GENDER_LABEL[a.linevu_gender]}`}
                   {a.linevu_birth_date && ` · lahir ${formatDate(a.linevu_birth_date)}`}
@@ -73,7 +73,7 @@ function LinkPanel({ analysis, onDone }: { analysis: Pending; onDone: () => void
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['review_queue'] }); onDone(); },
   });
   return (
-    <div className="space-y-3 border-t border-stone-100 pt-3">
+    <div className="space-y-3 border-t border-slate-100 pt-3">
       <CustomerLinker linevuName={analysis.linevu_name} analysisId={analysis.id} onChange={setLink} />
       {save.error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{(save.error as Error).message}</p>}
       <button className="btn-primary" disabled={!link || save.isPending} onClick={() => link && save.mutate(link)}>

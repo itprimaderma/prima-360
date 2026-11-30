@@ -76,7 +76,7 @@ test('full flow: upload two LineVu PDFs, verify, link (direct and via review), c
   await page.getByLabel('Username').fill(username);
   await page.getByLabel('Password').fill(PW);
   await page.getByRole('button', { name: 'Masuk' }).click();
-  await expect(page.getByRole('heading', { name: 'Selamat datang, BA E2E' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Halo, BA E2E' })).toBeVisible();
 
   await page.goto('/unggah-linevu');
   await page.locator('input[type=file]').setInputFiles(FILES);
@@ -132,7 +132,7 @@ test('full flow: upload two LineVu PDFs, verify, link (direct and via review), c
   await page.goto(`/pelanggan/${r1.analysis.customer_id}?tab=kulit`);
   await expect(page.locator('.recharts-wrapper')).toHaveCount(2);
   await page.getByRole('tab', { name: 'Follow Up' }).click();
-  await page.getByRole('button', { name: 'Buat follow up' }).click();
+  await page.getByRole('button', { name: 'Buat follow up' }).first().click();
   await page.getByPlaceholder('Ketik nama produk…').fill('Serum Uji E2E');
   await page.getByLabel('Template pesan').selectOption({ label: 'Rekomendasi setelah cek kulit' });
   const message = page.getByLabel(/Pesan WhatsApp/);
@@ -163,8 +163,8 @@ test('full flow: upload two LineVu PDFs, verify, link (direct and via review), c
 
   // dashboard renders with this data under the production CSP
   await page.goto('/');
-  await expect(page.getByText('Omzet per bulan per channel')).toBeVisible();
-  await expect(page.getByText('Tipe kulit')).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Omzet per bulan/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Tipe kulit/ })).toBeVisible();
   await page.screenshot({ path: 'test-results/m5-dashboard.png', fullPage: true });
   expect(cspErrors).toEqual([]);
 });

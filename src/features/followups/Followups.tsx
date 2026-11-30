@@ -43,8 +43,8 @@ export function useStaffNames() {
 
 const canWrite = (role?: string) => role === 'admin' || role === 'ba';
 const STATUS_CLS: Record<Followup['status'], string> = {
-  planned: 'bg-stone-100 text-stone-700', sent: 'bg-sky-100 text-sky-800', replied: 'bg-violet-100 text-violet-800',
-  bought: 'bg-emerald-100 text-emerald-800', cancelled: 'bg-stone-100 text-stone-500',
+  planned: 'bg-slate-100 text-slate-700', sent: 'bg-sky-100 text-sky-800', replied: 'bg-violet-100 text-violet-800',
+  bought: 'bg-emerald-100 text-emerald-800', cancelled: 'bg-slate-100 text-slate-500',
 };
 const NEXT: Record<Followup['status'], Followup['status'][]> = {
   planned: ['sent', 'cancelled'], sent: ['replied', 'bought', 'cancelled'], replied: ['bought', 'cancelled'], bought: [], cancelled: [],
@@ -83,12 +83,12 @@ export function FollowupCard({ f, customer, showCustomer, today }: {
     <li className="card space-y-3">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          {showCustomer && customer && <Link to={`/pelanggan/${customer.id}?tab=followup`} className="font-medium text-brand-700 hover:underline">{customer.name}</Link>}
+          {showCustomer && customer && <Link to={`/pelanggan/${customer.id}?tab=followup`} className="font-medium text-navy-600 hover:underline">{customer.name}</Link>}
           <div className="text-sm">
             <span className={overdue ? 'font-medium text-red-700' : ''}>{overdue ? 'Terlambat · ' : ''}{formatDate(f.planned_date)}</span>
             {' · '}{f.products?.name ?? f.product_text ?? 'Tanpa produk'}
           </div>
-          <div className="text-xs text-stone-500">
+          <div className="text-xs text-slate-500">
             Dibuat oleh {who(f.created_by)}
             {f.sent_at && ` · terkirim ${formatDateTime(f.sent_at)}`}
             {f.replied_at && ` · dibalas ${formatDateTime(f.replied_at)}`}
@@ -97,10 +97,10 @@ export function FollowupCard({ f, customer, showCustomer, today }: {
         </div>
         <StatusBadge status={f.status} />
       </div>
-      {f.note && <p className="text-sm text-stone-700">Catatan: {f.note}</p>}
+      {f.note && <p className="text-sm text-slate-700">Catatan: {f.note}</p>}
       {f.message_text && (
-        <details className="text-sm"><summary className="cursor-pointer text-stone-600">Pesan WhatsApp</summary>
-          <p className="mt-1 rounded-lg bg-stone-50 p-3 whitespace-pre-wrap">{f.message_text}</p></details>
+        <details className="text-sm"><summary className="cursor-pointer text-slate-600">Pesan WhatsApp</summary>
+          <p className="mt-1 rounded-lg bg-slate-50 p-3 whitespace-pre-wrap">{f.message_text}</p></details>
       )}
 
       {writable && NEXT[f.status].length > 0 && (
@@ -108,7 +108,7 @@ export function FollowupCard({ f, customer, showCustomer, today }: {
           {f.status === 'planned' && (
             customer?.do_not_contact ? <span className="text-sm text-red-700">Pelanggan ditandai jangan dihubungi.</span>
               : link ? <a href={link} target="_blank" rel="noopener noreferrer" className="btn-primary" onClick={() => setOpened(true)}>Buka WhatsApp</a>
-                : <span className="text-sm text-stone-600">Nomor HP tidak tersedia/tersamar: hubungi lewat chat marketplace.</span>
+                : <span className="text-sm text-slate-600">Nomor HP tidak tersedia/tersamar: hubungi lewat chat marketplace.</span>
           )}
           {NEXT[f.status].filter((s) => !(s === 'sent' && customer?.do_not_contact)).map((s) => (
             <button key={s} className={s === 'sent' && opened ? 'btn-primary' : 'btn-ghost'} disabled={update.isPending}
@@ -124,7 +124,7 @@ export function FollowupCard({ f, customer, showCustomer, today }: {
           <button className="btn-ghost" disabled={update.isPending || outcome === (f.outcome_note ?? '')} onClick={() => update.mutate({ outcome_note: outcome.trim() || null })}>Simpan catatan</button>
         </div>
       )}
-      {!writable && f.outcome_note && <p className="text-sm text-stone-700">Hasil: {f.outcome_note}</p>}
+      {!writable && f.outcome_note && <p className="text-sm text-slate-700">Hasil: {f.outcome_note}</p>}
       {update.error && <p role="alert" className="text-sm text-red-700">{(update.error as Error).message}</p>}
     </li>
   );

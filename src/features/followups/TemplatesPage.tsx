@@ -1,7 +1,9 @@
 // FR-F2 / FR-X2: WhatsApp message templates, managed by the admin; everyone else can read them.
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { MessageSquareText, Pencil, Plus } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { Badge, PageHeader, Spinner } from '../../components/ui';
 import { useAuth } from '../auth/AuthProvider';
 import { renderTemplate, TEMPLATE_VARS } from './message';
 import { useTemplates, type Template } from './Followups';
@@ -19,25 +21,21 @@ export function TemplatesPage() {
 
   return (
     <div className="max-w-4xl space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">Template WA</h1>
-          <p className="text-sm text-stone-600">Variabel: {TEMPLATE_VARS.map(([v, d]) => <span key={v} className="mr-2"><code className="rounded bg-stone-100 px-1">{v}</code> {d}</span>)}</p>
-        </div>
-        {isAdmin && editing !== 'new' && <button className="btn-primary" onClick={() => setEditing('new')}>Template baru</button>}
-      </div>
+      <PageHeader icon={MessageSquareText} title="Template WA"
+        description={<>Variabel yang diisi otomatis: {TEMPLATE_VARS.map(([v, d]) => <span key={v} className="mr-2 whitespace-nowrap"><code className="rounded bg-slate-100 px-1 text-slate-700">{v}</code> {d}</span>)}</>}
+        actions={isAdmin && editing !== 'new' && <button className="btn-primary" onClick={() => setEditing('new')}><Plus className="size-4" aria-hidden />Template baru</button>} />
       {editing === 'new' && <Editor onDone={() => setEditing(null)} />}
-      {templates.isLoading && <p className="text-stone-500">Memuat…</p>}
+      {templates.isLoading && <Spinner />}
       <ul className="space-y-3">
         {templates.data?.map((t) => editing === t.id
           ? <li key={t.id}><Editor template={t} onDone={() => setEditing(null)} /></li>
           : (
             <li key={t.id} className={`card space-y-2 ${t.is_active ? '' : 'opacity-60'}`}>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="font-semibold">{t.name}{!t.is_active && <span className="ml-2 text-xs font-normal text-stone-500">(nonaktif)</span>}</h2>
-                {isAdmin && <button className="btn-ghost" onClick={() => setEditing(t.id)}>Ubah</button>}
+                <h2 className="flex items-center gap-2 font-semibold">{t.name}{!t.is_active && <Badge>Nonaktif</Badge>}</h2>
+                {isAdmin && <button className="btn-ghost btn-sm" onClick={() => setEditing(t.id)}><Pencil className="size-3.5" aria-hidden />Ubah</button>}
               </div>
-              <p className="text-sm whitespace-pre-wrap text-stone-700">{t.body}</p>
+              <p className="text-sm whitespace-pre-wrap text-slate-700">{t.body}</p>
             </li>
           ))}
       </ul>

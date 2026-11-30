@@ -1,22 +1,70 @@
 @import "tailwindcss";
+@import "@fontsource-variable/inter";
 
+/*
+ * Prima 360 design tokens — clean, minimal (Swiss) internal tool, light mode.
+ * Brand: coral #FF9D9D (primary) + navy #293681 (secondary). Contrast (WCAG):
+ *   navy-700 text on brand-300 6.4:1 · white on navy-600 10.8:1 · brand-700 text on white 5.1:1.
+ *   Never white text on brand-300 (2.0:1) and never brand-300 as text/icon colour on white.
+ * Neutrals: slate (cool, pairs with navy). Status colours (emerald/amber/red) are never brand colours.
+ */
 @theme {
-  --color-brand-50: #f6f3ef;
-  --color-brand-100: #ebe3d8;
-  --color-brand-500: #9a7b56;
-  --color-brand-600: #82663f;
-  --color-brand-700: #6a5233;
-  --color-ink: #1f2430;
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  --color-brand-50: #fff1f1;
+  --color-brand-100: #ffe2e2;
+  --color-brand-200: #ffc8c8;
+  --color-brand-300: #ff9d9d; /* primary */
+  --color-brand-400: #ff8a8a;
+  --color-brand-500: #f26d72;
+  --color-brand-600: #d9535c;
+  --color-brand-700: #c2414e; /* coral as text/icon on white */
+  --color-brand-800: #9f3440;
+  --color-brand-900: #7f2b35;
+
+  --color-navy-50: #eef0fa;
+  --color-navy-100: #dadff3;
+  --color-navy-200: #b6bfe8;
+  --color-navy-300: #8996d6;
+  --color-navy-400: #5c6cc1;
+  --color-navy-500: #3e4fa6;
+  --color-navy-600: #293681; /* secondary */
+  --color-navy-700: #222d6b;
+  --color-navy-800: #1b2456;
+  --color-navy-900: #141b40;
+
+  --color-ink: #0f172a;
 }
 
 html, body, #root { height: 100%; }
-body { @apply bg-stone-50 text-ink antialiased; }
+body {
+  @apply bg-slate-50 text-ink antialiased;
+  font-feature-settings: "cv11", "ss01"; /* Inter: single-storey a, open digits */
+}
+
+/* Visible keyboard focus everywhere (PRD §8 accessibility); navy is visible on white and on coral. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-navy-600);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0ms !important; animation-duration: 0ms !important; }
+}
 
 /* PRD §8: touch targets ≥ 44 px on tablets */
-@utility btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium transition disabled:opacity-50; }
-@utility btn-primary { @apply btn bg-brand-600 text-white hover:bg-brand-700; }
-@utility btn-ghost { @apply btn border border-stone-300 bg-white hover:bg-stone-100; }
-@utility input { @apply min-h-11 w-full rounded-lg border border-stone-300 bg-white px-3 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100; }
-@utility label { @apply mb-1 block text-sm font-medium text-stone-700; }
-@utility card { @apply rounded-xl border border-stone-200 bg-white p-5 shadow-sm; }
+@utility btn {
+  @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium whitespace-nowrap transition-colors duration-150 select-none disabled:cursor-not-allowed disabled:opacity-50;
+}
+@utility btn-primary { @apply btn bg-brand-300 text-navy-700 shadow-sm hover:bg-brand-400 active:bg-brand-400; }
+@utility btn-secondary { @apply btn bg-navy-600 text-white shadow-sm hover:bg-navy-700; }
+@utility btn-ghost { @apply btn border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50; }
+@utility btn-danger { @apply btn bg-red-600 text-white shadow-sm hover:bg-red-700; }
+@utility btn-sm { @apply min-h-9 px-3 text-xs; }
+
+@utility input {
+  @apply min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-ink transition-colors duration-150 outline-none placeholder:text-slate-400 hover:border-slate-400 focus:border-navy-500 focus:ring-3 focus:ring-navy-100 disabled:bg-slate-50 disabled:text-slate-500;
+}
+@utility label { @apply mb-1.5 block text-sm font-medium text-slate-700; }
+@utility card { @apply rounded-xl border border-slate-200 bg-white p-5 shadow-[0_1px_2px_rgb(15_23_42/0.04)]; }
+@utility eyebrow { @apply text-xs font-medium tracking-wide text-slate-500 uppercase; }

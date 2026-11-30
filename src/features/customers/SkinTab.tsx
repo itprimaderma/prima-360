@@ -49,16 +49,16 @@ export function SkinTab({ customerId }: { customerId: string }) {
   const [subjectKey, setSubjectKey] = useState<string | null>(null);
   const subject = subjects.find((s) => s.key === subjectKey) ?? subjects[0];
 
-  if (q.isLoading) return <p className="text-stone-500">Memuat…</p>;
+  if (q.isLoading) return <p className="text-slate-500">Memuat…</p>;
   if (q.error) return <p className="text-red-700">{(q.error as Error).message}</p>;
-  if (!subject) return <p className="card text-stone-600">Belum ada analisis kulit LineVu untuk pelanggan ini.</p>;
+  if (!subject) return <p className="card text-slate-600">Belum ada analisis kulit LineVu untuk pelanggan ini.</p>;
   const list = subject.analyses;
 
   return (
     <div className="space-y-5">
       {subjects.length > 1 && (
         <div className="card space-y-2">
-          <p className="text-sm text-stone-700">Nomor ini dipakai lebih dari satu orang. Grafik ditampilkan per orang:</p>
+          <p className="text-sm text-slate-700">Nomor ini dipakai lebih dari satu orang. Grafik ditampilkan per orang:</p>
           <div className="flex flex-wrap gap-2">
             {subjects.map((s) => (
               <button key={s.key} onClick={() => setSubjectKey(s.key)}
@@ -72,14 +72,14 @@ export function SkinTab({ customerId }: { customerId: string }) {
 
       <section className="card overflow-x-auto p-0">
         <table className="w-full text-sm">
-          <thead className="bg-stone-50 text-left text-stone-600">
+          <thead className="bg-slate-50 text-left text-slate-600">
             <tr><th className="p-3">Tanggal</th><th className="p-3">Usia kulit</th><th className="p-3">Tipe</th><th className="p-3">Kelembapan (T / U)</th><th className="p-3">Perlu perhatian</th></tr>
           </thead>
           <tbody>
             {[...list].reverse().map((a) => (
-              <tr key={a.id} className="border-t border-stone-100">
+              <tr key={a.id} className="border-t border-slate-100">
                 <td className="p-3 whitespace-nowrap">{formatDate(a.measured_at)}</td>
-                <td className="p-3">{a.skin_age ?? '—'}{ageOn(a.linevu_birth_date, a.measured_at) !== null && <span className="text-xs text-stone-500"> (usia {ageOn(a.linevu_birth_date, a.measured_at)})</span>}</td>
+                <td className="p-3">{a.skin_age ?? '—'}{ageOn(a.linevu_birth_date, a.measured_at) !== null && <span className="text-xs text-slate-500"> (usia {ageOn(a.linevu_birth_date, a.measured_at)})</span>}</td>
                 <td className="p-3">{a.skin_type ? SKIN_TYPE_LABEL[a.skin_type] : '—'}</td>
                 <td className="p-3 whitespace-nowrap">{a.moisture_total ?? '—'}% ({a.moisture_t_zone ?? '—'} / {a.moisture_u_zone ?? '—'})</td>
                 <td className="p-3">{badMetrics(a).map((m) => METRIC_LABEL[m]).join(', ') || '—'}</td>
@@ -89,7 +89,7 @@ export function SkinTab({ customerId }: { customerId: string }) {
         </table>
       </section>
 
-      {list.length >= 2 ? <Charts analyses={list} /> : <p className="text-sm text-stone-600">Grafik perkembangan muncul setelah ada minimal 2 pengecekan.</p>}
+      {list.length >= 2 ? <Charts analyses={list} /> : <p className="text-sm text-slate-600">Grafik perkembangan muncul setelah ada minimal 2 pengecekan.</p>}
       <Compare analyses={list} />
     </div>
   );
@@ -169,8 +169,8 @@ function Compare({ analyses }: { analyses: AnalysisRow[] }) {
     return (
       <figure className="space-y-1">
         <figcaption className="text-sm font-medium">{formatDate(x.measured_at)} · {gradeText(metric, x)}</figcaption>
-        {url ? <img src={url} alt={`${METRIC_LABEL[metric]} ${formatDate(x.measured_at)}`} className="max-h-[460px] w-full rounded-lg border border-stone-200 bg-stone-50 object-contain" />
-          : <div className="flex h-[300px] items-center justify-center rounded-lg bg-stone-100 text-sm text-stone-500">{p ? 'Memuat foto…' : 'Tidak ada foto'}</div>}
+        {url ? <img src={url} alt={`${METRIC_LABEL[metric]} ${formatDate(x.measured_at)}`} className="max-h-[460px] w-full rounded-lg border border-slate-200 bg-slate-50 object-contain" />
+          : <div className="flex h-[300px] items-center justify-center rounded-lg bg-slate-100 text-sm text-slate-500">{p ? 'Memuat foto…' : 'Tidak ada foto'}</div>}
       </figure>
     );
   };
@@ -197,7 +197,7 @@ function Compare({ analyses }: { analyses: AnalysisRow[] }) {
         <div className="grid items-start gap-5 lg:grid-cols-2">
           <table className="text-sm">
             <caption className="mb-1 text-left font-medium">{METRIC_LABEL[metric]} per zona</caption>
-            <thead className="text-left text-stone-600"><tr><th className="pr-4">Zona</th><th className="pr-4">Sebelum</th><th className="pr-4">Sesudah</th><th>Δ</th></tr></thead>
+            <thead className="text-left text-slate-600"><tr><th className="pr-4">Zona</th><th className="pr-4">Sebelum</th><th className="pr-4">Sesudah</th><th>Δ</th></tr></thead>
             <tbody>
               <tr className="font-medium"><td className="pr-4">Avg</td><td className="pr-4">{cmp.avg.a ?? '—'}</td><td className="pr-4">{cmp.avg.b ?? '—'}</td><td>{deltaText(cmp.avg.delta)}</td></tr>
               {cmp.zones.map((z) => <tr key={z.zone}><td className="pr-4">{z.zone}</td><td className="pr-4">{z.a ?? '—'}</td><td className="pr-4">{z.b ?? '—'}</td><td>{deltaText(z.delta)}</td></tr>)}
@@ -205,7 +205,7 @@ function Compare({ analyses }: { analyses: AnalysisRow[] }) {
           </table>
           <table className="text-sm">
             <caption className="mb-1 text-left font-medium">Semua metrik (Avg)</caption>
-            <thead className="text-left text-stone-600"><tr><th className="pr-4">Metrik</th><th className="pr-4">Sebelum</th><th className="pr-4">Sesudah</th><th className="pr-4">Δ</th><th>Grade</th></tr></thead>
+            <thead className="text-left text-slate-600"><tr><th className="pr-4">Metrik</th><th className="pr-4">Sebelum</th><th className="pr-4">Sesudah</th><th className="pr-4">Δ</th><th>Grade</th></tr></thead>
             <tbody>
               {METRICS.map((m) => {
                 const c = compareMetric(a, b, m);

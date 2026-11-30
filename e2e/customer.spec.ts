@@ -78,9 +78,9 @@ test('search a customer, open the 360° profile, see progress charts, comparison
   await page.getByLabel('Username').fill(username);
   await page.getByLabel('Password').fill(PW);
   await page.getByRole('button', { name: 'Masuk' }).click();
-  await expect(page.getByRole('heading', { name: 'Selamat datang, BA Profil' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Halo, BA Profil' })).toBeVisible();
 
-  await page.getByRole('link', { name: 'Pelanggan' }).click();
+  await page.getByRole('link', { name: 'Pelanggan', exact: true }).click();
   await page.getByPlaceholder('Cari nama atau nomor HP…').fill(`kirana uji ${run}`);
   await expect(page.getByText('1 pelanggan')).toBeVisible({ timeout: 15_000 });
   await page.screenshot({ path: 'test-results/m4-list.png' });

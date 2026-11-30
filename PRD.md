@@ -359,6 +359,19 @@ Asumsi di bawah dipakai di PRD ini; mohon dikoreksi bila keliru.
 | **M5 — Follow up dan Dashboard** ✅ | Template, follow up via `wa.me`, widget dashboard | Alur E2E lengkap lulus; backup dan restore teruji. **Selesai & dirilis 30 Nov 2026**: E2E login → unggah → verifikasi → tautkan → grafik → follow up WA lulus; latihan restore (`npm run backup:drill`) lulus. Backup GitHub Actions pertama (30 Nov) berhasil dan isinya diverifikasi cocok dengan cloud |
 | **Fase 2** | Membership, saran produk berbasis aturan, atribusi pembelian, ekspor CSV, penggabungan pelanggan lanjutan, pemindahan storage bila perlu | Ditentukan setelah v1 dipakai |
 
+## 12a. Sprint 1 (Des 2026): fokus Primaderma Center
+
+Keputusan pemilik produk (30 Nov 2026):
+
+- Prioritas = data dari **Jubelio POS** (satu toko, "Pusat") yang dikelola BA dan Admin; marketplace tetap tersedia tetapi bukan tampilan utama.
+- **Penjual (salesmen) di Jubelio = BA**; ditautkan ke akun aplikasi oleh admin.
+- **Member** otomatis bagi yang sudah berbelanja di toko; konsep mirip affiliate. **Aturan membership (level, poin, benefit) ditunda** sampai ditentukan pemilik produk. Fitur loyalty bawaan Jubelio ada tetapi hampir tidak dipakai (poin di 1% order).
+- Jubelio tetap **sumber utama** data pelanggan; aplikasi hanya membaca. Kasir mengisi tanggal lahir & jenis kelamin di kontak Jubelio (field tersedia, saat ini kosong di 99% pelanggan toko).
+- Sync ringan **per jam 09.00–18.00 WIB** selain sync lengkap 02.00 WIB.
+- Tampilan baru: bersih & modern, warna brand coral #FF9D9D + navy #293681.
+
+Temuan data (300 order POS + 40 kontak): penjual tercatat di 82–86% order, kasir & metode bayar 100% (QRIS 60%, Kas 33%, Debit 7%), promo di 19% order, 1 order tanpa pelanggan; ±50–60 transaksi toko per bulan; 678 pelanggan toko, 477 member, 187 belanja ≥ 2×.
+
 ## 13. Panduan untuk Claude Code
 
 **Struktur repo yang disarankan**

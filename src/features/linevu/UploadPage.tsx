@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
+import { FileUp, PenLine, UploadCloud } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { Notice, PageHeader } from '../../components/ui';
 import { policyForUsage } from '../../lib/photo';
 import { formatDate } from '../../lib/format';
 import { checkTemplate, extractLinevu } from '../../pdf/extract';
@@ -111,21 +113,19 @@ export function UploadPage() {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-semibold">Unggah Hasil LineVu</h1>
-        <p className="text-sm text-stone-600">PDF dibaca di perangkat ini dan tidak disimpan. Yang disimpan hanya nilai yang sudah Anda periksa dan 11 foto kulit (dikompres).</p>
-      </div>
+      <PageHeader icon={FileUp} title="Unggah Hasil LineVu"
+        description="PDF dibaca di perangkat ini dan tidak dikirim ke server. Yang disimpan hanya nilai yang sudah Anda periksa dan 11 foto kulit (dikompres)." />
 
       <DropZone onFiles={addFiles} onManual={() => addManual()} />
-      {notice && <p role="status" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{notice}</p>}
+      {notice && <Notice tone="warning">{notice}</Notice>}
 
       {items.length > 0 && (
-        <ul className="card divide-y divide-stone-100 p-0">
+        <ul className="card divide-y divide-slate-100 p-0">
           {items.map((i) => (
             <li key={i.key} className={`flex flex-wrap items-center gap-3 p-3 ${selected === i.key ? 'bg-brand-50' : ''}`}>
               <div className="min-w-0 flex-1">
                 <div className="truncate font-medium">{i.file?.name ?? 'Input manual'}{i.draft?.linevu_name ? ` · ${i.draft.linevu_name}` : ''}</div>
-                <div className="text-sm text-stone-600">{i.status === 'reading' ? i.progress : STATUS_LABEL[i.status]}{i.message && i.status !== 'reading' ? ` · ${i.message}` : ''}</div>
+                <div className="text-sm text-slate-600">{i.status === 'reading' ? i.progress : STATUS_LABEL[i.status]}{i.message && i.status !== 'reading' ? ` · ${i.message}` : ''}</div>
               </div>
               {i.status === 'template_error' && <button className="btn-ghost" onClick={() => { addManual(i.key); setSelected(i.key); }}>Input manual</button>}
               {(i.status === 'ready' || i.status === 'saving') && (
@@ -152,13 +152,17 @@ function DropZone({ onFiles, onManual }: { onFiles: (f: FileList | null) => void
   return (
     <div onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
       onDrop={(e) => { e.preventDefault(); setOver(false); onFiles(e.dataTransfer.files); }}
-      className={`card flex flex-col items-center gap-3 border-2 border-dashed text-center ${over ? 'border-brand-500 bg-brand-50' : 'border-stone-300'}`}>
-      <p className="text-stone-700">Seret PDF hasil LineVu ke sini (maksimal {MAX_FILES} file), atau</p>
+      className={`flex flex-col items-center gap-3 rounded-xl border-2 border-dashed bg-white px-6 py-10 text-center transition-colors ${over ? 'border-brand-400 bg-brand-50' : 'border-slate-300'}`}>
+      <span className="flex size-12 items-center justify-center rounded-full bg-brand-50 text-brand-700"><UploadCloud className="size-6" aria-hidden /></span>
+      <div>
+        <p className="font-medium text-ink">Seret PDF hasil LineVu ke sini</p>
+        <p className="text-sm text-slate-500">maksimal {MAX_FILES} file sekaligus</p>
+      </div>
       <div className="flex flex-wrap justify-center gap-2">
-        <label className="btn-primary cursor-pointer">Pilih file PDF
+        <label className="btn-primary cursor-pointer"><FileUp className="size-4" aria-hidden />Pilih file PDF
           <input type="file" accept="application/pdf,.pdf" multiple className="sr-only" onChange={(e) => { onFiles(e.target.files); e.target.value = ''; }} />
         </label>
-        <button className="btn-ghost" onClick={onManual}>Input manual tanpa PDF</button>
+        <button className="btn-ghost" onClick={onManual}><PenLine className="size-4" aria-hidden />Input manual tanpa PDF</button>
       </div>
     </div>
   );
@@ -233,16 +237,16 @@ function Verify({ item, onSaved, onStatus, onDraft }: {
             <div className="flex flex-wrap gap-1" role="tablist" aria-label="Halaman PDF">
               {Array.from({ length: item.doc.numPages }, (_, i) => i + 1).map((p) => (
                 <button key={p} role="tab" aria-selected={p === page} onClick={() => setPage(p)}
-                  className={`min-h-9 min-w-9 rounded-md border text-sm ${p === page ? 'border-brand-600 bg-brand-600 text-white' : 'border-stone-300 bg-white'}`}>{p}</button>
+                  className={`min-h-9 min-w-9 rounded-md border text-sm ${p === page ? 'border-navy-600 bg-navy-600 text-white' : 'border-slate-300 bg-white'}`}>{p}</button>
               ))}
             </div>
             <div className="card overflow-hidden p-0">
-              {previews[page] ? <img src={previews[page]} alt={`Halaman ${page} PDF LineVu`} className="w-full" /> : <p className="p-6 text-stone-500">Memuat halaman {page}…</p>}
+              {previews[page] ? <img src={previews[page]} alt={`Halaman ${page} PDF LineVu`} className="w-full" /> : <p className="p-6 text-slate-500">Memuat halaman {page}…</p>}
             </div>
           </>
-        ) : <p className="card text-sm text-stone-600">Input manual: tidak ada pratinjau PDF.</p>}
+        ) : <p className="card text-sm text-slate-600">Input manual: tidak ada pratinjau PDF.</p>}
         {item.photos && Object.keys(item.photos).length > 0 && (
-          <p className="text-xs text-stone-500">{Object.keys(item.photos).length} foto siap ({Math.round(Object.values(item.photos).reduce((a, b) => a + (b?.size ?? 0), 0) / 1024)} KB total).</p>
+          <p className="text-xs text-slate-500">{Object.keys(item.photos).length} foto siap ({Math.round(Object.values(item.photos).reduce((a, b) => a + (b?.size ?? 0), 0) / 1024)} KB total).</p>
         )}
       </div>
 
