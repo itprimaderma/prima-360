@@ -129,12 +129,15 @@ describe.skipIf(!URL_)('Sprint 2: tasks, timeline, attribution, RFM (local Supab
   });
 
   it('only admins manage rules; everyone reads them', async () => {
-    const { data: p } = await svc.from('products').select('id').limit(1).single();
+    // own product: a fresh database (CI) has no synced products
+    const { data: p, error: pe } = await svc.from('products').insert({ jubelio_item_id: 9_800_000_000 + (Date.now() % 1_000_000), name: `Produk Uji ${run}` }).select('id').single();
+    if (pe) throw pe;
     expect((await ba.from('product_rules').insert({ kind: 'moisture', max_value: 25, product_id: p!.id })).error).not.toBeNull();
     const { data, error } = await admin.from('product_rules').insert({ kind: 'moisture', max_value: 25, product_id: p!.id, note: `uji ${run}` }).select('id').single();
     expect(error).toBeNull();
     expect((await ba.from('product_rules').select('id').eq('id', data!.id)).data).toHaveLength(1);
     await admin.from('product_rules').delete().eq('id', data!.id);
+    await svc.from('products').delete().eq('id', p!.id);
     expect((await ba.from('followup_rules').update({ days_after: 3 }).eq('id', ruleId).select('id')).data ?? []).toEqual([]);
   });
 });
