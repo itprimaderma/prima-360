@@ -153,9 +153,11 @@ test('full flow: upload two LineVu PDFs, verify, link (direct and via review), c
   expect(wa.pathname).toBe(`/62${phone.slice(1)}`);
   expect(wa.searchParams.get('text')).toContain('Serum Uji E2E');
 
-  for (const [action, label] of [['Tandai terkirim', 'Terkirim'], ['Dibalas', 'Dibalas'], ['Membeli', 'Membeli']] as const) {
-    await page.getByRole('button', { name: action, exact: true }).click();
-    await expect(page.locator('li.card').first().getByText(label, { exact: true })).toBeVisible();
+  // each status change: click, then wait until that action is no longer offered (the status really changed)
+  for (const action of ['Tandai terkirim', 'Dibalas', 'Membeli']) {
+    const button = page.locator('li.card').first().getByRole('button', { name: action, exact: true });
+    await button.click();
+    await expect(button).toHaveCount(0);
   }
   const { data: fu } = await svc.from('followups').select('status, sent_at, replied_at, closed_at, created_by').eq('customer_id', r1.analysis.customer_id).single();
   expect(fu).toMatchObject({ status: 'bought', created_by: userId });

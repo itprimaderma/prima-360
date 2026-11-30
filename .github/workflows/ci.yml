@@ -1,0 +1,46 @@
+# F21: checks every push and pull request: types, unit + database tests (local Supabase in Docker), production build.
+# Needs no secrets. The OCR golden set and E2E need private fixtures, so they stay local (npm run test:golden / test:e2e).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Start local Supabase (applies all migrations)
+        run: npx supabase start
+      - name: Unit + database tests
+        run: npm test
+      - name: Database types are up to date
+        run: |
+          npx supabase gen types typescript --schema public > /tmp/database.types.ts
+          diff -u src/lib/database.types.ts /tmp/database.types.ts || (echo "::error::src/lib/database.types.ts is stale; run npm run db:types" && exit 1)
+      - name: Build
+        run: npm run build
+        env:
+          VITE_SUPABASE_URL: https://example.supabase.co
+          VITE_SUPABASE_ANON_KEY: ci-placeholder
+      - name: Stop Supabase
+        if: always()
+        run: npx supabase stop --no-backup

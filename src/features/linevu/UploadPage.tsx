@@ -230,7 +230,7 @@ function Verify({ item, onSaved, onStatus, onDraft }: {
   };
 
   return (
-    <section className="grid gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+    <section className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
       <div className="space-y-2 lg:sticky lg:top-4 lg:self-start">
         {item.doc ? (
           <>

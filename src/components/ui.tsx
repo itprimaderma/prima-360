@@ -1,6 +1,6 @@
 // Shared UI primitives (clean/minimal, light mode). Tokens live in src/index.css; icons are Lucide (SVG, no emoji).
-import type { ComponentType, ReactNode } from 'react';
-import { AlertTriangle, CheckCircle2, Info, Loader2, XCircle, type LucideProps } from 'lucide-react';
+import { useEffect, useRef, type ComponentType, type ReactNode } from 'react';
+import { AlertTriangle, CheckCircle2, Info, Loader2, X as XIcon, XCircle, type LucideProps } from 'lucide-react';
 
 type Icon = ComponentType<LucideProps>;
 
@@ -111,4 +111,32 @@ export function Avatar({ name, size = 'md' }: { name: string; size?: 'sm' | 'md'
   const initials = name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase() ?? '').join('') || '?';
   const cls = { sm: 'size-8 text-xs', md: 'size-10 text-sm', lg: 'size-14 text-lg' }[size];
   return <span aria-hidden className={`inline-flex shrink-0 items-center justify-center rounded-full bg-navy-600 font-semibold text-white ${cls}`}>{initials}</span>;
+}
+
+/** Right-hand sheet (drawer) with overlay; Esc and the overlay close it; focus moves into it and back out. */
+export function Sheet({ open, onClose, title, children, footer }: { open: boolean; onClose: () => void; title: ReactNode; children: ReactNode; footer?: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.activeElement as HTMLElement | null;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', onKey);
+    document.body.style.overflow = 'hidden';
+    ref.current?.focus();
+    return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = ''; prev?.focus?.(); };
+  }, [open, onClose]);
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : 'Detail'}>
+      <button className="absolute inset-0 cursor-default bg-slate-900/30" aria-label="Tutup" onClick={onClose} tabIndex={-1} />
+      <div ref={ref} tabIndex={-1} className="absolute inset-y-0 right-0 flex w-full max-w-md flex-col bg-white shadow-2xl outline-none">
+        <div className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-slate-100 px-5">
+          <div className="min-w-0 truncate font-semibold">{title}</div>
+          <button className="btn-ghost btn-sm size-9 px-0" onClick={onClose} aria-label="Tutup"><XIcon className="size-4" /></button>
+        </div>
+        <div className="flex-1 overflow-y-auto p-5">{children}</div>
+        {footer && <div className="shrink-0 border-t border-slate-100 p-4">{footer}</div>}
+      </div>
+    </div>
+  );
 }

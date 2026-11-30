@@ -6,7 +6,7 @@ import { supabase } from '../../lib/supabase';
 import { EmptyState, Notice, PageHeader } from '../../components/ui';
 import { formatNumber } from '../../lib/format';
 import { FOLLOWUP_STATUS_LABEL } from '../../lib/labels';
-import { FOLLOWUP_COLUMNS, FollowupCard, useStaffNames, type Followup } from './Followups';
+import { FOLLOWUP_COLUMNS, FollowupCard, useAttribution, useStaffNames, type Followup } from './Followups';
 
 const LIMIT = 100;
 
@@ -40,6 +40,8 @@ export function FollowupsPage() {
     },
   });
 
+  const attr = useAttribution((list.data?.rows ?? []).filter((f) => f.sent_at).map((f) => f.id));
+
   return (
     <div className="max-w-4xl space-y-5">
       <PageHeader icon={MessageCircle} title="Follow Up"
@@ -62,7 +64,7 @@ export function FollowupsPage() {
       {list.data && <p className="text-sm text-slate-600">{formatNumber(list.data.count)} follow up{list.data.count > LIMIT ? ` (menampilkan ${LIMIT} pertama)` : ''}</p>}
       {list.data?.rows.length === 0 && <EmptyState icon={MessageCircle} title="Tidak ada follow up" description="Tidak ada follow up dengan filter ini. Buat follow up baru dari profil pelanggan." />}
       <ul className={`space-y-3 ${list.isFetching ? 'opacity-70' : ''}`}>
-        {list.data?.rows.map((f) => <FollowupCard key={f.id} f={f} customer={list.data!.customers[f.customer_id]} showCustomer today={today} />)}
+        {list.data?.rows.map((f) => <FollowupCard key={f.id} f={f} customer={list.data!.customers[f.customer_id]} showCustomer today={today} attribution={attr.data?.[f.id]} />)}
       </ul>
     </div>
   );

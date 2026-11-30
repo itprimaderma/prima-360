@@ -22,7 +22,7 @@ export function TemplatesPage() {
   return (
     <div className="max-w-4xl space-y-5">
       <PageHeader icon={MessageSquareText} title="Template WA"
-        description={<>Variabel yang diisi otomatis: {TEMPLATE_VARS.map(([v, d]) => <span key={v} className="mr-2 whitespace-nowrap"><code className="rounded bg-slate-100 px-1 text-slate-700">{v}</code> {d}</span>)}</>}
+        description={<>Variabel yang diisi otomatis: {TEMPLATE_VARS.map(([v, d]) => <span key={v} className="mr-2 inline-block whitespace-nowrap"><code className="rounded bg-slate-100 px-1 text-slate-700">{v}</code> {d}</span>)}</>}
         actions={isAdmin && editing !== 'new' && <button className="btn-primary" onClick={() => setEditing('new')}><Plus className="size-4" aria-hidden />Template baru</button>} />
       {editing === 'new' && <Editor onDone={() => setEditing(null)} />}
       {templates.isLoading && <Spinner />}

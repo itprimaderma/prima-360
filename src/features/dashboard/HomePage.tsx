@@ -14,6 +14,8 @@ import { METRIC_LABEL, SKIN_TYPE_LABEL } from '../../lib/skin-labels';
 import type { Channel } from '../../lib/jubelio-map';
 import type { Metric, SkinType } from '../../pdf/types';
 import { Avatar, Badge, Notice, StatTile } from '../../components/ui';
+import { RFM, type RfmSegment } from '../../lib/recommend';
+import { useOpenCustomer } from '../customers/QuickView';
 import { useAuth } from '../auth/AuthProvider';
 import { syncWarning, useSyncRuns } from '../sync/useSyncRuns';
 
@@ -65,7 +67,7 @@ export function HomePage() {
     queryFn: async () => {
       const { data, error } = await supabase.rpc('dashboard_stats', { p_months: 6, p_days: days });
       if (error) throw error;
-      return data as Stats;
+      return data as unknown as Stats;
     },
   });
   const store = useQuery({
@@ -73,9 +75,19 @@ export function HomePage() {
     queryFn: async () => {
       const { data, error } = await supabase.rpc('store_stats');
       if (error) throw error;
-      return data as StoreStats;
+      return data as unknown as StoreStats;
     },
   });
+  const rfm = useQuery({
+    queryKey: ['dashboard', 'rfm'],
+    queryFn: async () => {
+      const [a, b] = await Promise.all([supabase.rpc('rfm_summary'), supabase.rpc('followup_conversion', { p_days: 30 })]);
+      if (a.error) throw a.error;
+      if (b.error) throw b.error;
+      return { segments: a.data as Partial<Record<RfmSegment, number>>, conversion: b.data as { sent: number; converted: number; revenue: number } };
+    },
+  });
+  const openCustomer = useOpenCustomer();
   const warning = syncWarning(runs.data);
   const lastOk = runs.data?.find((r) => r.status === 'succeeded');
   const s = q.data, t = store.data;
@@ -125,8 +137,8 @@ export function HomePage() {
       </section>
 
       <div className="grid gap-4 md:grid-cols-3">
-        <WorkCard to="/followup" icon={CalendarClock} label="Follow up hari ini" value={s?.followups.today}
-          extra={s?.followups.overdue ? <Badge tone="danger">{formatNumber(s.followups.overdue)} terlambat</Badge> : null} />
+        <WorkCard to="/tugas" icon={CalendarClock} label="Tugas hari ini" value={s ? s.followups.today + s.followups.overdue : undefined}
+          extra={s?.followups.overdue ? <Badge tone="danger">{formatNumber(s.followups.overdue)} follow up terlambat</Badge> : <span className="text-xs text-slate-500">lihat semua tugas</span>} />
         <WorkCard to="/review" icon={GitMerge} label="Review LineVu" value={s?.review_queue} />
         {isStaff
           ? <WorkCard to="/kualitas-data" icon={ClipboardCheck} label="Tanpa tanggal lahir" value={t?.without_birth_date}
@@ -134,7 +146,7 @@ export function HomePage() {
           : <WorkCard to="/pelanggan" icon={Store} label="Pelanggan toko" value={t?.customers} />}
       </div>
 
-      <div className="grid gap-4 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-5">
         <div className="xl:col-span-2">
           <Section title="Kinerja BA" hint={`transaksi toko ${monthName(0)}`}>
             {!t ? <p className="text-sm text-slate-500">Memuat…</p> : t.salesmen_month.length === 0 ? <p className="text-sm text-slate-600">Belum ada transaksi bulan ini.</p> : (
@@ -201,27 +213,62 @@ export function HomePage() {
         </div>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <Section title="Segmen pelanggan toko" hint="berdasarkan kapan & seberapa sering belanja">
+          {!rfm.data ? <p className="text-sm text-slate-500">Memuat…</p> : (
+            <ul className="space-y-2.5 text-sm">
+              {(Object.keys(RFM) as RfmSegment[]).map((k) => {
+                const n = rfm.data.segments[k] ?? 0;
+                const max = Math.max(1, ...Object.values(rfm.data.segments).map(Number));
+                return (
+                  <li key={k}>
+                    <Link to={`/pelanggan?segmen_rfm=${k}`} className="grid grid-cols-[9rem_1fr] items-center gap-3 hover:underline" title={RFM[k].hint}>
+                      <span className="flex items-center gap-2"><Badge tone={RFM[k].tone}>{RFM[k].label}</Badge></span>
+                      <span className="flex items-center gap-2">
+                        <span className="h-2.5 rounded-r-full" style={{ width: `${Math.max(2, (90 * n) / max)}%`, background: BAR }} />
+                        <span className="tabular-nums text-slate-800">{formatNumber(n)}</span>
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Section>
+        <Section title="Follow up → pembelian" hint="30 hari terakhir">
+          {!rfm.data ? <p className="text-sm text-slate-500">Memuat…</p> : (
+            <dl className="grid grid-cols-3 gap-3 text-center">
+              <div className="rounded-lg bg-slate-50 p-3"><dt className="text-xs text-slate-500">Terkirim</dt><dd className="text-2xl font-semibold tabular-nums">{formatNumber(rfm.data.conversion.sent)}</dd></div>
+              <div className="rounded-lg bg-emerald-50 p-3"><dt className="text-xs text-emerald-800">Membeli ≤ 14 hari</dt><dd className="text-2xl font-semibold text-emerald-900 tabular-nums">
+                {formatNumber(rfm.data.conversion.converted)}{rfm.data.conversion.sent > 0 && <span className="ml-1 text-sm font-normal">({Math.round((100 * rfm.data.conversion.converted) / rfm.data.conversion.sent)}%)</span>}</dd></div>
+              <div className="rounded-lg bg-slate-50 p-3"><dt className="text-xs text-slate-500">Omzet terkait</dt><dd className="text-lg font-semibold tabular-nums">{compactRp(rfm.data.conversion.revenue)}</dd></div>
+            </dl>
+          )}
+          <p className="text-xs text-slate-500">Dihitung dari pembelian pertama pelanggan dalam 14 hari setelah follow up ditandai terkirim.</p>
+        </Section>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Section title="Peluang penjualan" hint={s ? `${formatNumber(s.opportunities.count)} pelanggan` : undefined}
           action={(
             <label className="flex items-center gap-2 text-sm text-slate-600">Cek kulit ≥
               <input className="input min-h-9 w-20" type="number" min={1} max={365} value={days} onChange={(e) => setDays(Math.max(1, Math.min(365, Number(e.target.value) || 14)))} />
               hari, belum order</label>
           )}>
-          <PersonList empty="Tidak ada." items={(s?.opportunities.items ?? []).map((o) => ({
-            key: o.customer_id, to: `/pelanggan/${o.customer_id}?tab=followup`, name: o.name,
+          <PersonList onOpen={openCustomer} empty="Tidak ada." items={(s?.opportunities.items ?? []).map((o) => ({
+            key: o.customer_id, customerId: o.customer_id, name: o.name,
             right: <>cek {formatDate(o.measured_at)}{o.do_not_contact && <Badge tone="danger">jangan dihubungi</Badge>}</>,
           }))} />
         </Section>
         <Section title="Follow up hari ini & terlambat">
-          <PersonList empty="Tidak ada follow up yang jatuh tempo." items={(s?.followups.items ?? []).map((f) => ({
-            key: f.id, to: `/pelanggan/${f.customer_id}?tab=followup`, name: f.name,
+          <PersonList onOpen={openCustomer} empty="Tidak ada follow up yang jatuh tempo." items={(s?.followups.items ?? []).map((f) => ({
+            key: f.id, customerId: f.customer_id, name: f.name,
             right: <>{f.product ?? 'Follow up'} · <span className={f.planned_date < today ? 'font-medium text-red-700' : ''}>{formatDate(f.planned_date)}</span></>,
           }))} />
         </Section>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Section title="Tipe kulit" hint="hasil terakhir tiap pelanggan">
           {skinRows.length === 0 ? <p className="text-sm text-slate-600">Belum ada analisis kulit.</p> : <HBar rows={skinRows} unit="pelanggan" />}
         </Section>
@@ -246,13 +293,13 @@ function WorkCard({ to, icon: I, label, value, extra }: { to: string; icon: type
   );
 }
 
-function PersonList({ items, empty }: { items: { key: string; to: string; name: string; right: ReactNode }[]; empty: string }) {
+function PersonList({ items, empty, onOpen }: { items: { key: string; customerId: string; name: string; right: ReactNode }[]; empty: string; onOpen: (id: string) => void }) {
   if (items.length === 0) return <p className="flex items-center gap-2 text-sm text-slate-500"><Sparkles className="size-4" aria-hidden />{empty}</p>;
   return (
     <ul className="divide-y divide-slate-100 text-sm">
       {items.map((i) => (
         <li key={i.key} className="flex items-center justify-between gap-3 py-2.5">
-          <Link to={i.to} className="flex min-w-0 items-center gap-2.5 font-medium text-navy-600 hover:underline"><Avatar name={i.name} size="sm" /><span className="truncate">{i.name}</span></Link>
+          <button onClick={() => onOpen(i.customerId)} className="flex min-w-0 cursor-pointer items-center gap-2.5 text-left font-medium text-navy-600 hover:underline"><Avatar name={i.name} size="sm" /><span className="truncate">{i.name}</span></button>
           <span className="flex shrink-0 items-center gap-1.5 text-slate-600">{i.right}</span>
         </li>
       ))}

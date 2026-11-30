@@ -15,7 +15,7 @@ export function StoragePage() {
     queryFn: async () => {
       const { data, error } = await supabase.rpc('storage_stats');
       if (error) throw error;
-      return data as Stats;
+      return data as unknown as Stats;
     },
   });
   const s = q.data;

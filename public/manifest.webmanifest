@@ -1,0 +1,23 @@
+{
+  "name": "Prima 360 · Primaderma Center",
+  "short_name": "Prima 360",
+  "description": "Data pelanggan 360° Primaderma Center: transaksi Jubelio, hasil LineVu, dan follow up.",
+  "lang": "id",
+  "id": "/",
+  "start_url": "/tugas",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f8fafc",
+  "theme_color": "#293681",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Tugas Hari Ini", "url": "/tugas", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Cari pelanggan", "url": "/pelanggan", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Unggah LineVu", "url": "/unggah-linevu", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

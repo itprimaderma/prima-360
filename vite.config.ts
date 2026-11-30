@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import { STAGING_FILE, checkStaging, parseEnv } from './scripts/staging-env.ts';
 
 /**
  * Dev-only stand-in for `netlify dev`: serves netlify/functions/<name>.mts at /.netlify/functions/<name>
@@ -47,12 +48,21 @@ function netlifyFunctions(env: Record<string, string>): Plugin {
 /** The [[headers]] values from netlify.toml, so `vite preview` (E2E) runs under the production CSP. */
 function netlifyHeaders(): Record<string, string> {
   const toml = readFileSync('netlify.toml', 'utf8');
-  const block = toml.slice(toml.indexOf('[headers.values]'));
+  const start = toml.indexOf('[headers.values]');
+  const end = toml.indexOf('[[', start);
+  const block = toml.slice(start, end < 0 ? undefined : end); // only the first block (for = "/*")
   return Object.fromEntries([...block.matchAll(/^\s*([\w-]+)\s*=\s*"(.*)"\s*$/gm)].map((m) => [m[1], m[2]]));
 }
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
+  if (mode === 'staging') {
+    // F23: a key missing from .env.staging would silently fall back to production (.env)
+    let problems: string[];
+    try { problems = checkStaging(parseEnv(readFileSync(STAGING_FILE, 'utf8')), parseEnv(readFileSync('.env', 'utf8')).SUPABASE_URL); }
+    catch { problems = [`${STAGING_FILE} belum ada (docs/staging.md)`]; }
+    if (problems.length) throw new Error(`Staging belum siap: ${problems.join('; ')}`);
+  }
   // dev: proxy Supabase APIs so the browser stays same-origin (see src/lib/supabase.ts);
   // E2E preview: SUPABASE_PROXY_TARGET points at the local stack while the app talks to its own origin.
   const proxy = Object.fromEntries(
@@ -62,6 +72,8 @@ export default defineConfig(({ mode }) => {
   );
   return {
     plugins: [react(), tailwindcss(), netlifyFunctions(env)],
+    // F20: build time (WIB) as the app version shown next to reported errors
+    define: { 'import.meta.env.VITE_APP_VERSION': JSON.stringify(new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 16).replace('T', ' ')) },
     server: { port: 5173, proxy },
     preview: { port: 4173, proxy, headers: netlifyHeaders() },
   };

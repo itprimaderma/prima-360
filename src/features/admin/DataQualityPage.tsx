@@ -2,18 +2,21 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { CalendarX2, CheckCircle2, ChevronDown, ClipboardCheck, PhoneOff, Receipt, UserRoundX, Users2, VenusAndMars, type LucideIcon } from 'lucide-react';
+import { CalendarX2, CheckCircle2, ChevronDown, ClipboardCheck, Copy, GitMerge, PhoneOff, Receipt, UserRoundX, Users2, VenusAndMars, type LucideIcon } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { formatDate, formatDateTime, formatNumber, formatRupiah } from '../../lib/format';
 import { Badge, DataTable, Notice, PageHeader, Spinner, td, th } from '../../components/ui';
+import { MergeSheet } from '../customers/MergeSheet';
 
 interface Person { id: string; name: string; phone: string | null; last_order?: string | null; contacts?: string[] }
+interface DupSide { id: string; name: string; phone: string | null; has_jubelio: boolean; has_linevu: boolean }
+interface Dup { a: DupSide; b: DupSide; similarity: number }
 interface PosOrder { order_no: string; ordered_at: string; cashier: string | null; total: number }
 interface DQ {
   store_customers: number;
-  counts: Record<'no_birth_date' | 'no_gender' | 'no_phone' | 'shared_phone' | 'pos_no_customer' | 'pos_no_salesman' | 'pos_90d' | 'salesman_unlinked', number>;
+  counts: Record<'no_birth_date' | 'no_gender' | 'no_phone' | 'shared_phone' | 'pos_no_customer' | 'pos_no_salesman' | 'pos_90d' | 'salesman_unlinked' | 'possible_duplicates', number>;
   items: Partial<{ no_birth_date: Person[]; no_gender: Person[]; no_phone: Person[]; shared_phone: Person[];
-    pos_no_customer: PosOrder[]; pos_no_salesman: PosOrder[]; salesman_unlinked: { salesman_id: number; name: string; last_seen_at: string }[] }>;
+    pos_no_customer: PosOrder[]; possible_duplicates: Dup[]; pos_no_salesman: PosOrder[]; salesman_unlinked: { salesman_id: number; name: string; last_seen_at: string }[] }>;
 }
 
 export function DataQualityPage() {
@@ -22,10 +25,11 @@ export function DataQualityPage() {
     queryFn: async () => {
       const { data, error } = await supabase.rpc('data_quality', { p_limit: 50 });
       if (error) throw error;
-      return data as DQ;
+      return data as unknown as DQ;
     },
   });
   const d = q.data;
+  const [merge, setMerge] = useState<Dup | null>(null);
   const pct = (n: number) => (d?.store_customers ? `${Math.round((100 * n) / d.store_customers)}%` : '');
 
   return (
@@ -36,6 +40,11 @@ export function DataQualityPage() {
       {q.error && <Notice tone="danger">{(q.error as Error).message}</Notice>}
       {d && (
         <div className="space-y-3">
+          <Check icon={Copy} title="Kemungkinan pelanggan ganda" count={d.counts.possible_duplicates}
+            why="Orang yang sama tercatat dua kali (mis. hasil LineVu tanpa nomor + kontak Jubelio), sehingga riwayatnya terpecah."
+            fix="Periksa pasangan di bawah; bila memang orang yang sama, tekan Gabungkan (bisa dibatalkan dari profil).">
+            <DupTable rows={d.items.possible_duplicates ?? []} onMerge={setMerge} />
+          </Check>
           <Check icon={CalendarX2} title="Pelanggan toko tanpa tanggal lahir" count={d.counts.no_birth_date} of={`${pct(d.counts.no_birth_date)} dari ${formatNumber(d.store_customers)}`}
             why="Dibutuhkan untuk ucapan dan promo ulang tahun, serta usia pada analisis kulit."
             fix="Kasir mengisi Tanggal Lahir di kontak pelanggan Jubelio POS saat transaksi berikutnya.">
@@ -73,7 +82,33 @@ export function DataQualityPage() {
           </Check>
         </div>
       )}
+      {merge && <MergeSheet firstId={merge.a.id} secondId={merge.b.id} onClose={() => { setMerge(null); q.refetch(); }} />}
     </div>
+  );
+}
+
+function DupTable({ rows, onMerge }: { rows: Dup[]; onMerge: (d: Dup) => void }) {
+  if (!rows.length) return <p className="p-4 text-sm text-slate-500">Tidak ada.</p>;
+  const side = (x: DupSide) => (
+    <div>
+      <Link to={`/pelanggan/${x.id}`} className="font-medium text-navy-600 hover:underline">{x.name}</Link>
+      <div className="flex flex-wrap items-center gap-1 text-xs text-slate-500"><span className="tabular-nums">{x.phone ?? 'tanpa HP'}</span>
+        {x.has_jubelio && <Badge tone="info">Jubelio</Badge>}{x.has_linevu && <Badge tone="violet">LineVu</Badge>}</div>
+    </div>
+  );
+  return (
+    <DataTable className="rounded-none border-0">
+      <thead><tr><th className={th}>Pelanggan A</th><th className={th}>Pelanggan B</th><th className={`${th} text-right`}>Kemiripan</th><th className={th} /></tr></thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr key={`${r.a.id}-${r.b.id}`} className="hover:bg-slate-50/60">
+            <td className={td}>{side(r.a)}</td><td className={td}>{side(r.b)}</td>
+            <td className={`${td} text-right tabular-nums`}>{Math.round(r.similarity * 100)}%</td>
+            <td className={td}><button className="btn-ghost btn-sm" onClick={() => onMerge(r)}><GitMerge className="size-3.5" aria-hidden />Gabungkan</button></td>
+          </tr>
+        ))}
+      </tbody>
+    </DataTable>
   );
 }
 

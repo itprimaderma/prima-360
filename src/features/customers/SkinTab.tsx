@@ -8,22 +8,8 @@ import { formatDate } from '../../lib/format';
 import { GRADE_LABEL, METRIC_LABEL, SEBUM_LEVEL_LABEL, SKIN_TYPE_LABEL } from '../../lib/skin-labels';
 import { METRICS, type Metric } from '../../pdf/types';
 import { ageOn, badMetrics, compareMetric, groupBySubject, metricOf, metricSeries, trendSeries, type AnalysisRow } from './skin';
-
-export function useAnalyses(customerId: string) {
-  return useQuery({
-    queryKey: ['analyses', customerId],
-    queryFn: async () => {
-      const { data, error } = await supabase.from('skin_analyses')
-        .select(`id, measured_at, linevu_name, linevu_birth_date, linevu_gender, skin_age, skin_type, redness_level, acne_level,
-                 moisture_total, moisture_t_zone, moisture_u_zone, skin_tone_level, dark_circle_level,
-                 skin_metrics(metric, avg_value, age_group_avg, grade, level, photo_path,
-                   skin_metric_zones(zone_code, value, age_group_value, skin_tone_index))`)
-        .eq('customer_id', customerId).order('measured_at');
-      if (error) throw error;
-      return data as unknown as AnalysisRow[];
-    },
-  });
-}
+import { useAnalyses } from './data';
+export { useAnalyses };
 
 /** Signed URLs (≤ 10 minutes, PRD §7.3) for private photos. */
 function useSignedUrls(paths: string[]) {
@@ -100,7 +86,7 @@ function Charts({ analyses }: { analyses: AnalysisRow[] }) {
   const trend = trendSeries(analyses);
   const series = metricSeries(analyses, metric);
   return (
-    <div className="grid gap-5 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
       <section className="card space-y-2">
         <h3 className="font-semibold">Usia kulit & kelembapan</h3>
         <ResponsiveContainer width="100%" height={260}>

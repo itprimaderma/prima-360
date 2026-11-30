@@ -372,6 +372,14 @@ Keputusan pemilik produk (30 Nov 2026):
 
 Temuan data (300 order POS + 40 kontak): penjual tercatat di 82–86% order, kasir & metode bayar 100% (QRIS 60%, Kas 33%, Debit 7%), promo di 19% order, 1 order tanpa pelanggan; ±50–60 transaksi toko per bulan; 678 pelanggan toko, 477 member, 187 belanja ≥ 2×.
 
+## 12b. Sprint 2 (Des 2026): kerja harian BA & penjualan (kelompok A + B)
+
+Kartu Pelanggan (cari cepat), Tugas Hari Ini (follow up jatuh tempo, ulang tahun, member baru, saran aturan, peluang, perlu perhatian; "Lewati"), linimasa pelanggan, badge menu & toast; saran produk dari hasil kulit dan saran follow up setelah belanja (aturan dikelola admin, **tidak ada pesan otomatis**), atribusi follow up → pembelian (≤ 14 hari), segmen RFM (ambang dari data toko: jeda belanja median 25 hari, p75 53, p90 112 → aktif ≤ 60 hari, perlu perhatian 61–120, hampir hilang 121–240, tidak aktif > 240). FR-F7 dan FR-F8 dari §6.8 kini terpenuhi.
+
+## 12c. Sprint 3 (Des 2026): data rapi, admin, kemudahan pakai, operasional (kelompok C + E + F)
+
+Gabung pelanggan manual + batalkan (FR-M3 terpenuhi; kandidat ganda di Kualitas Data), ekspor CSV khusus admin yang tercatat, halaman Audit Log (aktivitas + error aplikasi), PWA (bisa dipasang, halaman offline, tata letak HP), perintah cepat Ctrl + K, bantuan per halaman dan panduan awal, pencatatan error browser + cek kesehatan harian via GitHub Actions (email bila bermasalah), CI GitHub, tipe database otomatis, dan staging (proyek Supabase kedua, dijalankan lokal; `docs/staging.md`). Kelompok D (membership, affiliate, laporan bulanan, target BA) menunggu keputusan pemilik produk.
+
 ## 13. Panduan untuk Claude Code
 
 **Struktur repo yang disarankan**

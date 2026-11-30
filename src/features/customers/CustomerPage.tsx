@@ -2,7 +2,11 @@
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, BadgeCheck, CalendarPlus, LayoutGrid, MessageCircle, ScanFace, ShoppingBag, UserRound } from 'lucide-react';
+import { ArrowLeft, BadgeCheck, CalendarPlus, GitMerge, History, LayoutGrid, MessageCircle, ScanFace, ShoppingBag, Sparkles, UserRound } from 'lucide-react';
+import { recommendProducts, RFM } from '../../lib/recommend';
+import { latestCheck, useCustomerDetail, useProductRules, type Detail } from './data';
+import { TimelineTab } from './TimelineTab';
+import { MergeHistory, MergeSheet } from './MergeSheet';
 import { supabase } from '../../lib/supabase';
 import { Avatar, Badge, Notice, Spinner, Tabs } from '../../components/ui';
 import { formatDate, formatDateTime, formatNumber, formatRupiah } from '../../lib/format';
@@ -13,22 +17,11 @@ import { useAuth } from '../auth/AuthProvider';
 import { SourceBadges } from './CustomersPage';
 import { SkinTab, useAnalyses } from './SkinTab';
 import { ageOn, badMetrics } from './skin';
-import { FOLLOWUP_COLUMNS, FollowupCard, FollowupForm, type Followup } from '../followups/Followups';
+import { FOLLOWUP_COLUMNS, FollowupCard, FollowupForm, useAttribution, type Followup } from '../followups/Followups';
 
-interface Detail {
-  customer: {
-    id: string; display_name: string; phone: string | null; phone_status: string; email: string | null; gender: 'female' | 'male' | null;
-    birth_date: string | null; address_text: string | null; has_jubelio: boolean; has_linevu: boolean; do_not_contact: boolean;
-    notes: string | null; first_seen_at: string; is_store: boolean; registered_at: string | null;
-  };
-  contacts: { jubelio_contact_id: number; name: string; category: string | null; phone_status: string; phone: string | null }[];
-  stats: { order_count: number; all_orders: number; total_spend: number; first_order_at: string | null; last_order_at: string | null;
-    member_since: string | null; pos_orders: number; pos_spend: number };
-  channels: { channel: Channel; orders: number; spend: number }[];
-  salesmen: { name: string; orders: number; last_at: string }[];
-}
 
-const TABS = [['ringkasan', 'Ringkasan', LayoutGrid], ['transaksi', 'Transaksi', ShoppingBag], ['kulit', 'Analisis Kulit', ScanFace], ['followup', 'Follow Up', MessageCircle]] as const;
+const TABS = [['ringkasan', 'Ringkasan', LayoutGrid], ['linimasa', 'Linimasa', History], ['transaksi', 'Transaksi', ShoppingBag],
+  ['kulit', 'Analisis Kulit', ScanFace], ['followup', 'Follow Up', MessageCircle]] as const;
 type Tab = (typeof TABS)[number][0];
 
 export function CustomerPage() {
@@ -36,14 +29,8 @@ export function CustomerPage() {
   const { id } = useParams();
   const [params, setParams] = useSearchParams();
   const tab = (TABS.some(([t]) => t === params.get('tab')) ? params.get('tab') : 'ringkasan') as Tab;
-  const detail = useQuery({
-    queryKey: ['customer', id],
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc('customer_detail', { p_id: id });
-      if (error) throw error;
-      return data as Detail | null;
-    },
-  });
+  const detail = useCustomerDetail(id);
+  const [merging, setMerging] = useState(false);
 
   if (detail.isLoading) return <Spinner />;
   if (detail.error) return <Notice tone="danger">Gagal memuat: {(detail.error as Error).message}</Notice>;
@@ -62,6 +49,7 @@ export function CustomerPage() {
             {stats.member_since && <Badge tone="brand"><BadgeCheck className="size-3.5" aria-hidden />Member sejak {formatDate(stats.member_since)}</Badge>}
             {c.is_store && !stats.member_since && <Badge tone="navy">Pelanggan toko</Badge>}
             <SourceBadges jubelio={c.has_jubelio} linevu={c.has_linevu} />
+            {c.rfm_segment && <Badge tone={RFM[c.rfm_segment].tone} title={RFM[c.rfm_segment].hint}>{RFM[c.rfm_segment].label}</Badge>}
             {c.do_not_contact && <Badge tone="danger">Jangan dihubungi</Badge>}
           </div>
           <p className="mt-1 flex flex-wrap gap-x-3 text-sm text-slate-500">
@@ -72,10 +60,14 @@ export function CustomerPage() {
           </p>
         </div>
         {canWrite && (
-          <button className="btn-primary" onClick={() => setParams({ tab: 'followup', baru: '1' }, { replace: true })}>
-            <CalendarPlus className="size-4" aria-hidden />Buat follow up
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button className="btn-ghost" onClick={() => setMerging(true)} title="Orang yang sama tercatat dua kali"><GitMerge className="size-4" aria-hidden />Gabungkan</button>
+            <button className="btn-primary" onClick={() => setParams({ tab: 'followup', baru: '1' }, { replace: true })}>
+              <CalendarPlus className="size-4" aria-hidden />Buat follow up
+            </button>
+          </div>
         )}
+        {merging && <MergeSheet firstId={c.id} onClose={() => setMerging(false)} />}
       </header>
 
       <Tabs label="Bagian profil" tabs={TABS} value={tab} onChange={(t) => setParams({ tab: t }, { replace: true })} />
@@ -83,6 +75,7 @@ export function CustomerPage() {
       {tab === 'ringkasan' && <SummaryTab d={detail.data} onTab={(t) => setParams({ tab: t }, { replace: true })} />}
       {tab === 'transaksi' && <OrdersTab customerId={c.id} />}
       {tab === 'kulit' && <SkinTab customerId={c.id} />}
+      {tab === 'linimasa' && <TimelineTab customerId={c.id} />}
       {tab === 'followup' && <FollowupsTab customer={c} startCreating={params.get('baru') === '1'}
         onCreateDone={() => setParams({ tab: 'followup' }, { replace: true })} />}
     </div>
@@ -103,6 +96,8 @@ function useFollowups(customerId: string) {
 
 function SummaryTab({ d, onTab }: { d: Detail; onTab: (t: Tab) => void }) {
   const { customer: c, stats, channels, contacts, salesmen } = d;
+  const { profile } = useAuth();
+  const canMerge = profile?.role === 'admin' || profile?.role === 'ba';
   const analyses = useAnalyses(c.id);
   const followups = useFollowups(c.id);
   const last = analyses.data?.[analyses.data.length - 1];
@@ -110,7 +105,7 @@ function SummaryTab({ d, onTab }: { d: Detail; onTab: (t: Tab) => void }) {
   const fav = channels[0];
 
   return (
-    <div className="grid gap-5 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
       <section className="card space-y-2 lg:col-span-2">
         <h2 className="font-semibold">Belanja</h2>
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -169,6 +164,7 @@ function SummaryTab({ d, onTab }: { d: Detail; onTab: (t: Tab) => void }) {
             <p className="text-sm">{badMetrics(last).length
               ? <>Perlu perhatian (Bad): <b>{badMetrics(last).map((m) => METRIC_LABEL[m]).join(', ')}</b></>
               : 'Tidak ada metrik dengan grade Bad.'}</p>
+            <Recommendations analyses={analyses.data} />
             <button className="btn-ghost" onClick={() => onTab('kulit')}>Lihat perkembangan ({analyses.data!.length} pengecekan)</button>
           </>
         )}
@@ -182,6 +178,7 @@ function SummaryTab({ d, onTab }: { d: Detail; onTab: (t: Tab) => void }) {
       </section>
 
       <NotesCard customer={c} />
+      <MergeHistory customerId={c.id} canUndo={canMerge} />
       <EraseCard customer={c} />
     </div>
   );
@@ -338,6 +335,7 @@ function FollowupsTab({ customer, startCreating, onCreateDone }: { customer: Det
   const f = useFollowups(customer.id);
   const analyses = useAnalyses(customer.id);
   const [creating, setCreating] = useState(!!startCreating);
+  const attr = useAttribution((f.data ?? []).filter((x) => x.sent_at).map((x) => x.id));
   // the header button can ask for a new follow-up while this tab is already open
   useEffect(() => { if (startCreating) setCreating(true); }, [startCreating]);
   const last = analyses.data?.[analyses.data.length - 1];
@@ -348,10 +346,28 @@ function FollowupsTab({ customer, startCreating, onCreateDone }: { customer: Det
   return (
     <div className="max-w-3xl space-y-4">
       {canCreate && !creating && <button className="btn-primary" onClick={() => setCreating(true)}>Buat follow up</button>}
-      {creating && <FollowupForm customer={card} lastCheck={lastCheck} onDone={() => { setCreating(false); onCreateDone?.(); }} />}
+      {creating && <FollowupForm customer={card} lastCheck={lastCheck} check={latestCheck(analyses.data)} onDone={() => { setCreating(false); onCreateDone?.(); }} />}
       {f.isLoading && <p className="text-slate-500">Memuat…</p>}
       {f.data?.length === 0 && !creating && <p className="card text-slate-600">Belum ada follow up.</p>}
-      <ul className="space-y-3">{f.data?.map((x) => <FollowupCard key={x.id} f={x} customer={card} today={today} />)}</ul>
+      <ul className="space-y-3">{f.data?.map((x) => <FollowupCard key={x.id} f={x} customer={card} today={today} attribution={attr.data?.[x.id]} />)}</ul>
+    </div>
+  );
+}
+
+/** Sprint 2 (B6): products suggested by the admin's rules for the latest skin result. */
+function Recommendations({ analyses }: { analyses: Parameters<typeof latestCheck>[0] }) {
+  const rules = useProductRules();
+  const list = recommendProducts(latestCheck(analyses), rules.data ?? [], 4);
+  if (!list.length) return null;
+  return (
+    <div className="rounded-lg border border-slate-200 p-3">
+      <div className="eyebrow mb-2 flex items-center gap-1.5"><Sparkles className="size-3.5" aria-hidden />Saran produk</div>
+      <ul className="space-y-1.5 text-sm">
+        {list.map((s) => (
+          <li key={s.product_id}><span className="font-medium">{s.name}</span> <span className="text-slate-500">· {s.reasons.join(', ')}</span>
+            {s.notes.length > 0 && <span className="block text-xs text-slate-500">{s.notes.join(' · ')}</span>}</li>
+        ))}
+      </ul>
     </div>
   );
 }

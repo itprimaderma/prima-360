@@ -1,0 +1,29 @@
+# F20: daily health check of production. A failed run (sync stuck/failing, many app errors) makes GitHub
+# email the repository owner. Uses the backup secrets SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.
+name: Cek kesehatan
+
+on:
+  schedule:
+    - cron: '0 1 * * *'  # 08:00 WIB, before the store opens
+    - cron: '30 12 * * *' # 19:30 WIB, after the last hourly sync
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Cek sinkronisasi dan error aplikasi
+        run: npx tsx scripts/health-check.ts
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}

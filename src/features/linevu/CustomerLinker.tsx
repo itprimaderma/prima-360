@@ -41,7 +41,7 @@ export function CustomerLinker({ linevuName, analysisId, allowLater, onChange }:
   const cands = useQuery({
     queryKey: ['skin_candidates', query.name, query.phone, analysisId],
     queryFn: async () => {
-      const { data, error } = await supabase.rpc('skin_match_candidates', { p_name: query.name, p_phone: query.phone, p_analysis_id: analysisId ?? null });
+      const { data, error } = await supabase.rpc('skin_match_candidates', { p_name: query.name ?? undefined, p_phone: query.phone ?? undefined, p_analysis_id: analysisId ?? undefined });
       if (error) throw error;
       return data as Candidate[];
     },

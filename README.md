@@ -35,6 +35,9 @@ Perintah lain:
 | `npm run probe:jubelio` | Cek baca-saja API Jubelio (butuh `JUBELIO_*` di `.env`) |
 | `npm run backup:drill` | Latihan restore di Supabase lokal: backup → hapus database → restore → bandingkan semua tabel, login, foto |
 | `npm run sync:local` | Sync Jubelio asli (baca-saja) ke Supabase **lokal**, tanpa Netlify; `-- --cloud` ke proyek cloud (dipakai untuk backfill pertama, hemat kredit Netlify) |
+| `npm run db:types` | Perbarui `src/lib/database.types.ts` dari skema Supabase lokal setelah menambah migrasi (CI menolak bila basi) |
+| `npm run dev:staging` / `sb:staging` | Aplikasi / Supabase CLI terhadap proyek **staging** dari `.env.staging` (lihat `docs/staging.md`) |
+| `npx tsx scripts/build-icons.ts` | Render ulang ikon PWA dari `public/icons/*.svg` |
 
 ## Struktur
 
@@ -109,6 +112,38 @@ e2e/                 uji browser Playwright (npm run test:e2e)
 - **Sync per jam** 09.00–18.00 WIB (`sync-hourly`): order yang berubah + pelanggan baru dari kasir; sync lengkap tetap 02.00.
 - **Tampilan baru**: token desain di `src/index.css` (coral #FF9D9D + navy #293681, kontras WCAG dicek), komponen di
   `src/components/ui.tsx`, ikon Lucide, font Inter (self-hosted). Screenshot: `npm run test:e2e -- e2e/screens.spec.ts`.
+
+## Sprint 2 — kerja harian BA & penjualan
+
+- **Kartu Pelanggan**: ketik di pencarian atas → hasil langsung → Enter/klik membuka panel ringkas (member, segmen, BA,
+  belanja & kulit terakhir, saran produk, catatan; tombol Follow up / WhatsApp / Profil). Bisa dibuka dari Tugas & Ringkasan.
+- **Tugas Hari Ini** (`/tugas`, `tasks_today`): follow up jatuh tempo, ulang tahun 7 hari, sapa member baru, saran follow up
+  dari aturan, cek kulit tanpa belanja, pelanggan perlu perhatian. "Buat follow up" (template terisi) atau "Lewati".
+  BA melihat pelanggannya sendiri bila sudah ditautkan ke penjual Jubelio. Badge angka di menu (`nav_counts`).
+- **Linimasa** di profil (`customer_timeline`), notifikasi toast setelah aksi.
+- **Aturan Otomatis** (`/aturan`, admin): saran produk dari hasil kulit (`product_rules`) dan saran follow up N hari setelah
+  belanja (`followup_rules`). Semuanya hanya saran; BA yang mengirim.
+- **Atribusi**: pembelian ≤ 14 hari setelah follow up terkirim (`followup_attribution`), konversi di Ringkasan.
+- **Segmen RFM** (`customer_rfm`): Setia, Potensial, Baru, Perlu perhatian, Hampir hilang, Tidak aktif — ambang dari pola
+  belanja toko (median jeda 25 hari, p90 112 hari). Filter & badge di Pelanggan, distribusi di Ringkasan.
+
+## Sprint 3 — data rapi, admin, kemudahan pakai, operasional
+
+- **Gabung pelanggan** (FR-M3, `merge_customers` / `unmerge_customers`): tombol *Gabungkan* di profil dan di
+  Kualitas Data → *Kemungkinan pelanggan ganda* (nama mirip ≥ 80%, salah satunya tanpa nomor valid). Order, kontak Jubelio,
+  hasil LineVu, follow up pindah; field kosong diisi; bisa **dibatalkan** dari *Riwayat penggabungan*. Sync berikutnya
+  tidak membuat ulang pelanggan yang sudah digabung.
+- **Ekspor CSV** (admin) di Pelanggan: semua hasil filter (maks. 10.000), siap Excel (`;`, UTF-8, nomor HP tetap teks),
+  tercatat di Audit Log.
+- **Audit Log** (`/audit`, admin & developer): aktivitas (masuk, ekspor, gabung, hapus, pengguna, LineVu, follow up) dengan
+  filter, dan tab **Error aplikasi** (`client_errors`, diisi otomatis dari browser; nomor HP disamarkan).
+- **PWA**: bisa dipasang di tablet/HP (*Tambahkan ke layar utama*), halaman offline; tampilan HP tanpa geser ke samping
+  (diuji `e2e/phone.spec.ts`), daftar pelanggan jadi kartu di HP.
+- **Perintah cepat** `Ctrl + K`: buka halaman, cari pelanggan, perintah. **Bantuan** per halaman (tombol atau `?`) dan
+  **panduan awal** sekali per pengguna.
+- **Operasional**: GitHub Actions `CI` (typecheck, unit + DB test dengan Supabase di Docker, tipe DB, build) dan
+  `Cek kesehatan` (08.00 & 19.30 WIB; gagal → email GitHub bila sync macet/gagal > 36 jam atau error aplikasi ≥ 25/hari).
+  Tipe database otomatis (`npm run db:types`). Staging: `docs/staging.md`.
 
 ## Rilis ke production
 

@@ -3,14 +3,17 @@
 //        npm run sync:local -- --cloud    → the cloud project in .env (SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY);
 //                                           used for the one-off backfill so it costs no Netlify credits
 // Needs JUBELIO_EMAIL / JUBELIO_PASSWORD in .env.
+import { loadStagingEnv } from './staging-env.ts';
 import { execSync } from 'node:child_process';
 import { createClient } from '@supabase/supabase-js';
 import { Jubelio } from '../netlify/lib/jubelio.ts';
 import { syncStep } from '../netlify/lib/sync.ts';
 import { startRun } from '../netlify/lib/server.ts';
 
-process.loadEnvFile('.env');
-const cloud = process.argv.includes('--cloud');
+const staging = process.argv.includes('--staging'); // F23: .env.staging over .env, checked first
+if (staging) loadStagingEnv();
+else process.loadEnvFile('.env');
+const cloud = staging || process.argv.includes('--cloud');
 let url: string, key: string;
 if (cloud) {
   url = process.env.SUPABASE_URL ?? '';
@@ -22,7 +25,7 @@ if (cloud) {
   if (!env.API_URL?.includes('127.0.0.1')) throw new Error('Supabase lokal tidak berjalan');
   url = env.API_URL; key = env.SERVICE_ROLE_KEY;
 }
-console.log(`target: ${cloud ? 'CLOUD' : 'lokal'} ${new URL(url).host}`);
+console.log(`target: ${staging ? 'STAGING' : cloud ? 'CLOUD' : 'lokal'} ${new URL(url).host}`);
 process.env.SUPABASE_SERVICE_ROLE_KEY = key;
 const db = createClient(url, key, { auth: { persistSession: false } });
 

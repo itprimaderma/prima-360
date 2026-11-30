@@ -4,18 +4,41 @@ import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { supabase } from '../../lib/supabase';
+import type { TablesUpdate } from '../../lib/database.types';
 import { formatDate, formatDateTime } from '../../lib/format';
 import { FOLLOWUP_STATUS_LABEL } from '../../lib/labels';
 import { useAuth } from '../auth/AuthProvider';
+import { useToast } from '../../components/toast';
+import { Badge } from '../../components/ui';
+import { recommendProducts, type LatestCheck } from '../../lib/recommend';
+import { useProductRules } from '../customers/data';
 import { renderTemplate, waLink, type LastCheck } from './message';
 
 export interface Followup {
   id: string; customer_id: string; planned_date: string; status: 'planned' | 'sent' | 'replied' | 'bought' | 'cancelled';
   product_text: string | null; message_text: string | null; note: string | null; outcome_note: string | null;
   sent_at: string | null; replied_at: string | null; closed_at: string | null; created_by: string | null; updated_by: string | null;
-  products: { name: string } | null;
+  kind: FollowupKind; products: { name: string } | null;
 }
-export const FOLLOWUP_COLUMNS = 'id, customer_id, planned_date, status, product_text, message_text, note, outcome_note, sent_at, replied_at, closed_at, created_by, updated_by, products(name)';
+export type FollowupKind = 'manual' | 'birthday' | 'new_member' | 'rule' | 'opportunity' | 'at_risk';
+export const FOLLOWUP_COLUMNS = 'id, customer_id, planned_date, status, product_text, message_text, note, outcome_note, sent_at, replied_at, closed_at, created_by, updated_by, kind, products(name)';
+export const KIND_LABEL: Record<FollowupKind, string> = {
+  manual: 'Manual', birthday: 'Ulang tahun', new_member: 'Member baru', rule: 'Aturan otomatis', opportunity: 'Peluang', at_risk: 'Perlu perhatian',
+};
+
+/** Sprint 2 (B8): the first purchase within 14 days after a follow-up was sent. */
+export interface Attribution { followup_id: string; order_id: string; ordered_at: string; grand_total: number; product_match: boolean }
+export function useAttribution(ids: string[]) {
+  return useQuery({
+    queryKey: ['followup_attribution', ids],
+    enabled: ids.length > 0,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('followup_attribution').select('followup_id, order_id, ordered_at, grand_total, product_match').in('followup_id', ids);
+      if (error) throw error;
+      return Object.fromEntries((data as Attribution[]).map((a) => [a.followup_id, a]));
+    },
+  });
+}
 
 export interface Template { id: string; name: string; body: string; is_active: boolean }
 export function useTemplates() {
@@ -56,23 +79,29 @@ export function StatusBadge({ status }: { status: Followup['status'] }) {
 }
 
 /** One follow-up with its actions. `customer` supplies the phone and the do-not-contact flag. */
-export function FollowupCard({ f, customer, showCustomer, today }: {
+export function FollowupCard({ f, customer, showCustomer, today, attribution }: {
   f: Followup;
   customer: { id: string; name: string; phone: string | null; do_not_contact: boolean } | undefined;
   showCustomer?: boolean;
   today: string;
+  attribution?: Attribution;
 }) {
+  const toast = useToast();
   const { profile } = useAuth();
   const qc = useQueryClient();
   const staff = useStaffNames();
   const [outcome, setOutcome] = useState(f.outcome_note ?? '');
   const [opened, setOpened] = useState(false);
   const update = useMutation({
-    mutationFn: async (patch: Partial<Followup>) => {
+    mutationFn: async (patch: TablesUpdate<'followups'>) => {
       const { error } = await supabase.from('followups').update(patch).eq('id', f.id);
       if (error) throw error;
     },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['followups'] }); qc.invalidateQueries({ queryKey: ['dashboard'] }); },
+    onSuccess: (_d, patch) => {
+      qc.invalidateQueries({ queryKey: ['followups'] }); qc.invalidateQueries({ queryKey: ['dashboard'] }); qc.invalidateQueries({ queryKey: ['nav_counts'] });
+      toast(patch.status ? `Status: ${FOLLOWUP_STATUS_LABEL[patch.status]}` : 'Catatan disimpan');
+    },
+    onError: (e: Error) => toast(e.message, 'error'),
   });
   const link = customer && !customer.do_not_contact ? waLink(customer.phone, f.message_text ?? '') : null;
   const overdue = f.status === 'planned' && f.planned_date < today;
@@ -97,6 +126,16 @@ export function FollowupCard({ f, customer, showCustomer, today }: {
         </div>
         <StatusBadge status={f.status} />
       </div>
+      {(f.kind !== 'manual' || attribution) && (
+        <div className="flex flex-wrap gap-1.5">
+          {f.kind !== 'manual' && <Badge tone="navy">{KIND_LABEL[f.kind]}</Badge>}
+          {attribution && (
+            <Badge tone="success" title="Pembelian pertama dalam 14 hari setelah follow up terkirim">
+              Membeli {formatDate(attribution.ordered_at)} · Rp{attribution.grand_total.toLocaleString('id-ID')}{attribution.product_match ? ' · produk sesuai' : ''}
+            </Badge>
+          )}
+        </div>
+      )}
       {f.note && <p className="text-sm text-slate-700">Catatan: {f.note}</p>}
       {f.message_text && (
         <details className="text-sm"><summary className="cursor-pointer text-slate-600">Pesan WhatsApp</summary>
@@ -144,26 +183,45 @@ function useProducts() {
 }
 
 /** FR-F1: product (from synced SKUs) or free text, template, planned date, note; the message is editable. */
-export function FollowupForm({ customer, lastCheck, onDone }: {
+export interface FollowupPrefill {
+  kind?: FollowupKind;
+  templateId?: string | null;
+  templateName?: string;
+  productName?: string | null;
+  ruleId?: string | null;
+  sourceOrderId?: string | null;
+  note?: string;
+}
+
+export function FollowupForm({ customer, lastCheck, check, prefill, onDone }: {
   customer: { id: string; name: string; do_not_contact: boolean };
   lastCheck: LastCheck | null;
+  /** latest LineVu result → product suggestions (Sprint 2, B6) */
+  check?: LatestCheck | null;
+  prefill?: FollowupPrefill;
   onDone: () => void;
 }) {
   const qc = useQueryClient();
+  const toast = useToast();
   const products = useProducts();
   const templates = useTemplates();
+  const rules = useProductRules();
   const active = useMemo(() => (templates.data ?? []).filter((t) => t.is_active), [templates.data]);
-  const [productInput, setProductInput] = useState('');
-  const [templateId, setTemplateId] = useState('');
+  const suggestions = useMemo(() => recommendProducts(check ?? null, rules.data ?? [], 4), [check, rules.data]);
+  const [productInput, setProductInput] = useState(prefill?.productName ?? '');
+  const [templateId, setTemplateId] = useState(prefill?.templateId ?? '');
   const [date, setDate] = useState(() => new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10));
-  const [note, setNote] = useState('');
+  const [note, setNote] = useState(prefill?.note ?? '');
   const [message, setMessage] = useState('');
   const [edited, setEdited] = useState(false);
   const product = products.data?.find((p) => p.name === productInput || (p.sku && `${p.name} (${p.sku})` === productInput));
   const productName = product?.name ?? (productInput.trim() || null);
   const template = active.find((t) => t.id === templateId);
 
-  useEffect(() => { if (!templateId && active[0]) setTemplateId(active[0].id); }, [active, templateId]);
+  useEffect(() => {
+    if (templateId || !active.length) return;
+    setTemplateId((prefill?.templateName && active.find((t) => t.name === prefill.templateName)?.id) || active[0].id);
+  }, [active, templateId, prefill?.templateName]);
   // re-render the message until the BA edits it by hand
   useEffect(() => {
     if (!edited && template) setMessage(renderTemplate(template.body, { name: customer.name, product: productName, lastCheck }));
@@ -174,10 +232,14 @@ export function FollowupForm({ customer, lastCheck, onDone }: {
       const { error } = await supabase.from('followups').insert({
         customer_id: customer.id, product_id: product?.id ?? null, product_text: product ? null : productName,
         template_id: template?.id ?? null, message_text: message.trim() || null, planned_date: date, note: note.trim() || null,
+        kind: prefill?.kind ?? 'manual', followup_rule_id: prefill?.ruleId ?? null, source_order_id: prefill?.sourceOrderId ?? null,
       });
       if (error) throw error;
     },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['followups'] }); qc.invalidateQueries({ queryKey: ['dashboard'] }); onDone(); },
+    onSuccess: () => {
+      for (const k of ['followups', 'dashboard', 'nav_counts', 'tasks']) qc.invalidateQueries({ queryKey: [k] });
+      toast('Follow up dibuat'); onDone();
+    },
   });
 
   return (
@@ -188,6 +250,17 @@ export function FollowupForm({ customer, lastCheck, onDone }: {
         <label className="block sm:col-span-2"><span className="label">Produk (pilih dari daftar Jubelio atau ketik bebas)</span>
           <input className="input" list="product-list" value={productInput} onChange={(e) => setProductInput(e.target.value)} placeholder="Ketik nama produk…" />
           <datalist id="product-list">{products.data?.map((p) => <option key={p.id} value={p.sku ? `${p.name} (${p.sku})` : p.name} />)}</datalist>
+          {suggestions.length > 0 && (
+            <span className="mt-2 flex flex-wrap items-center gap-1.5">
+              <span className="text-xs text-slate-500">Saran dari hasil kulit:</span>
+              {suggestions.map((sg) => (
+                <button key={sg.product_id} type="button" title={sg.reasons.join(' · ')} onClick={() => setProductInput(sg.name)}
+                  className={`cursor-pointer rounded-full border px-2.5 py-1 text-xs transition-colors ${productInput === sg.name ? 'border-navy-600 bg-navy-50 text-navy-700' : 'border-slate-200 hover:border-navy-300'}`}>
+                  {sg.name}
+                </button>
+              ))}
+            </span>
+          )}
         </label>
         <label className="block"><span className="label">Tanggal rencana</span>
           <input className="input" type="date" required value={date} onChange={(e) => setDate(e.target.value)} /></label>
