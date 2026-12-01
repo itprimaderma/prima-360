@@ -5,7 +5,7 @@ import { test, expect } from '@playwright/test';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { createClient } from '@supabase/supabase-js';
-import { usernameToEmail } from '../src/lib/username';
+import { usernameToEmail } from '../src/domain/username';
 
 const FILES = ['1.pdf', '2.pdf'].map((f) => `fixtures-private/${f}`);
 const URL_ = process.env.E2E_SUPABASE_URL, SERVICE = process.env.E2E_SERVICE_KEY;
@@ -131,8 +131,7 @@ test('full flow: upload two LineVu PDFs, verify, link (direct and via review), c
   // PRD §8 full flow continues: see the charts, then create and work a WhatsApp follow-up (M4 + M5)
   await page.goto(`/pelanggan/${r1.analysis.customer_id}?tab=kulit`);
   await expect(page.locator('.recharts-wrapper')).toHaveCount(2);
-  await page.getByRole('tab', { name: 'Follow Up' }).click();
-  await page.getByRole('button', { name: 'Buat follow up' }).first().click();
+  await page.getByRole('button', { name: 'Buat follow up' }).first().click(); // header button → sheet; after saving the summary shows it
   await page.getByPlaceholder('Ketik nama produk…').fill('Serum Uji E2E');
   await page.getByLabel('Template pesan').selectOption({ label: 'Rekomendasi setelah cek kulit' });
   const message = page.getByLabel(/Pesan WhatsApp/);
@@ -165,7 +164,7 @@ test('full flow: upload two LineVu PDFs, verify, link (direct and via review), c
 
   // dashboard renders with this data under the production CSP
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: /Omzet per bulan/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Omzet toko per bulan/ })).toBeVisible();
   await expect(page.getByRole('heading', { name: /Tipe kulit/ })).toBeVisible();
   await page.screenshot({ path: 'test-results/m5-dashboard.png', fullPage: true });
   expect(cspErrors).toEqual([]);

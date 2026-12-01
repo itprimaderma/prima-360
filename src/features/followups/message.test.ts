@@ -18,6 +18,13 @@ describe('skinSummary', () => {
 });
 
 describe('renderTemplate', () => {
+  it('fills {cara_pakai} and {link_formulir}, with friendly fallbacks', () => {
+    const t = 'Cara pakai: {cara_pakai}. Isi data: {link_formulir}';
+    expect(renderTemplate(t, { name: 'Sinta', product: null, lastCheck: null, usage: 'Krim: oles tipis malam hari', formLink: 'https://x/isi-data?t=abc' }))
+      .toBe('Cara pakai: Krim: oles tipis malam hari. Isi data: https://x/isi-data?t=abc');
+    expect(renderTemplate(t, { name: 'Sinta', product: null, lastCheck: null }))
+      .toBe('Cara pakai: ikuti petunjuk pada kemasan, dan tanyakan ke kami bila ragu. Isi data: (tautan formulir)');
+  });
   it('fills all variables and leaves other braces alone', () => {
     const t = 'Halo Kak {nama}, cek {tanggal_cek}: {ringkasan_kulit}. Coba {produk}. {lainnya}';
     expect(renderTemplate(t, { name: 'SINTA', product: 'Serum C', lastCheck: { measured_at: '2026-11-20', skin_type: 'oily', moisture_total: 30, bad: [] } }))

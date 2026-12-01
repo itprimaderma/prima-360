@@ -46,7 +46,7 @@ export function MergeSheet({ firstId, secondId, onClose }: { firstId: string; se
           <GitMerge className="size-4" aria-hidden />{merge.isPending ? 'Menggabungkan…' : 'Gabungkan'}
         </button>
       )}>
-      <div className="space-y-5">
+      <div className="space-y-4">
         <p className="text-sm text-slate-600">Untuk orang yang sama yang tercatat dua kali (mis. hasil LineVu tanpa nomor + kontak Jubelio). Semua order, hasil kulit, dan follow up pindah ke profil yang dipertahankan. Bisa dibatalkan.</p>
         {!other ? <PickOther exclude={firstId} onPick={setOther} /> : (
           <>
@@ -102,7 +102,7 @@ function PickOther({ exclude, onPick }: { exclude: string; onPick: (id: string) 
     queryKey: ['merge_pick', term],
     enabled: term.length >= 2,
     queryFn: async () => {
-      const { data, error } = await supabase.rpc('customer_search', { p_q: term, p_segment: 'all', p_limit: 8 });
+      const { data, error } = await supabase.rpc('customer_search', { p_q: term, p_segment: 'store', p_limit: 8 });
       if (error) throw error;
       return (data as { id: string; display_name: string; phone: string | null; phone_status: string; order_count: number }[]).filter((r) => r.id !== exclude);
     },
@@ -154,8 +154,8 @@ export function MergeHistory({ customerId, canUndo }: { customerId: string; canU
   });
   if (!merges.data?.length) return null;
   return (
-    <section className="card space-y-2 lg:col-span-3">
-      <h2 className="flex items-center gap-2 font-semibold"><GitMerge className="size-4 text-slate-400" aria-hidden />Riwayat penggabungan</h2>
+    <section className="card space-y-2">
+      <h2 className="flex items-center gap-2 text-sm font-semibold"><GitMerge className="size-4 text-slate-400" aria-hidden />Riwayat penggabungan</h2>
       <ul className="divide-y divide-slate-100 text-sm">
         {merges.data.map((m) => (
           <li key={m.id} className="flex items-center justify-between gap-3 py-2">

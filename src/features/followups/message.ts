@@ -1,5 +1,5 @@
 // §6.8: WhatsApp follow-up text from a template (FR-F2) and the wa.me link (FR-F3). Pure, unit-tested.
-import { METRIC_LABEL, SKIN_TYPE_LABEL } from '../../lib/skin-labels';
+import { METRIC_LABEL, SKIN_TYPE_LABEL } from '../../domain/skin-labels';
 import { formatDate } from '../../lib/format';
 import type { Metric, SkinType } from '../../pdf/types';
 
@@ -8,6 +8,8 @@ export const TEMPLATE_VARS = [
   ['{produk}', 'produk yang dipilih'],
   ['{tanggal_cek}', 'tanggal cek kulit terakhir'],
   ['{ringkasan_kulit}', 'ringkasan hasil kulit terakhir'],
+  ['{cara_pakai}', 'cara pakai produk'],
+  ['{link_formulir}', 'tautan formulir data'],
 ] as const;
 
 /** "SITI AMINAH" → "Siti Aminah"; mixed-case names are kept as typed. */
@@ -36,7 +38,7 @@ export function skinSummary(c: LastCheck | null): string {
   return [parts.join(' dengan '), care].filter(Boolean).join(', ');
 }
 
-export interface MessageVars { name: string; product: string | null; lastCheck: LastCheck | null }
+export interface MessageVars { name: string; product: string | null; lastCheck: LastCheck | null; usage?: string | null; formLink?: string | null }
 
 export function renderTemplate(body: string, v: MessageVars): string {
   const values: Record<string, string> = {
@@ -44,8 +46,10 @@ export function renderTemplate(body: string, v: MessageVars): string {
     '{produk}': v.product?.trim() || 'produk yang kami rekomendasikan',
     '{tanggal_cek}': v.lastCheck ? formatDate(v.lastCheck.measured_at) : 'kunjungan terakhir',
     '{ringkasan_kulit}': skinSummary(v.lastCheck),
+    '{cara_pakai}': v.usage?.trim() || 'ikuti petunjuk pada kemasan, dan tanyakan ke kami bila ragu',
+    '{link_formulir}': v.formLink || '(tautan formulir)',
   };
-  return body.replace(/\{(nama|produk|tanggal_cek|ringkasan_kulit)\}/g, (m) => values[m]);
+  return body.replace(/\{(nama|produk|tanggal_cek|ringkasan_kulit|cara_pakai|link_formulir)\}/g, (m) => values[m]);
 }
 
 /** wa.me link; null when the number cannot receive WhatsApp from us (masked / missing). */

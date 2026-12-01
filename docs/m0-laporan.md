@@ -127,7 +127,7 @@ Temuan pendukung:
 ### Alat
 
 - [src/lib/phone.ts](../src/lib/phone.ts): normalisasi HP sesuai §7.2 (15 unit test). Pola tersamar `******99 - 123…` dan `(+62)812******34` dikenali sebagai `masked`.
-- [scripts/probe-jubelio.ts](../scripts/probe-jubelio.ts) (`npm run probe:jubelio`): hanya memakai GET dan hanya mencetak agregat. Data mentah tersimpan di `fixtures-private/jubelio/` (dikecualikan dari Git).
+- [scripts/research/probe-jubelio.ts](../scripts/research/probe-jubelio.ts) (`npm run probe:jubelio`): hanya memakai GET dan hanya mencetak agregat. Data mentah tersimpan di `fixtures-private/jubelio/` (dikecualikan dari Git).
 
 ## M0(c) — Batas paket gratis Netlify dan Supabase
 

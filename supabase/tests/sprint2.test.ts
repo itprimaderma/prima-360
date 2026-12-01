@@ -3,7 +3,7 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { execSync } from 'node:child_process';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { usernameToEmail } from '../../src/lib/username.ts';
+import { usernameToEmail } from '../../src/domain/username.ts';
 
 function localEnv(): Record<string, string> | null {
   try {
@@ -49,7 +49,7 @@ describe.skipIf(!URL_)('Sprint 2: tasks, timeline, attribution, RFM (local Supab
       const { data } = await svc.from('customers').insert({ display_name: `${key} S2 ${run}`, phone_status: 'missing', has_jubelio: true, ...extra }).select('id').single();
       cust[key] = data!.id;
     };
-    await mk('rule');        // bought 14 days ago → "Tanya kabar" suggestion
+    await mk('rule');        // bought 7 days ago → "Tanya kabar" suggestion (H+7)
     await mk('fresh');       // first store purchase 3 days ago → new member
     const bday = new Date(Date.now() + 7 * 3_600_000 + 2 * DAY);
     await mk('bday', { birth_date: `1990-${String(bday.getUTCMonth() + 1).padStart(2, '0')}-${String(Math.min(bday.getUTCDate(), 28)).padStart(2, '0')}` });
@@ -60,7 +60,8 @@ describe.skipIf(!URL_)('Sprint 2: tasks, timeline, attribution, RFM (local Supab
       jubelio_order_id: ORDER + n++, customer_id: cust[key], channel: 'pos', order_no: `S2-${run}-${n}`, ordered_at: ago(daysAgo),
       status: 'COMPLETED', grand_total: 100_000, salesman_id: SALESMAN, salesman_name: `BA S2 ${run}`,
     });
-    const rows = [order('rule', 14), order('rule', 300), order('fresh', 3), order('bday', 200), order('risk', 90), order('risk', 400),
+    // Sprint 4: the after-purchase rule is H+7
+    const rows = [order('rule', 7), order('rule', 300), order('fresh', 3), order('bday', 200), order('risk', 90), order('risk', 400),
       order('loyal', 5), order('loyal', 20), order('loyal', 35), order('loyal', 50)];
     const { data: os, error } = await svc.from('orders').insert(rows).select('id, customer_id');
     if (error) throw error;

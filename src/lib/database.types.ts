@@ -5,7 +5,21 @@ export type Database = {
   
   "public": {
           Tables: {
-            "audit_logs": {
+            "app_settings": {
+                  Row: {
+                    "key": string,"updated_at": string,"value": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "key": string,"updated_at"?: string,"value": string
+                  }
+                  Update: {
+                    "key"?: string,"updated_at"?: string,"value"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"audit_logs": {
                   Row: {
                     "action": string,"at": string,"entity": string | null,"entity_id": string | null,"id": number,"meta": NonNullable<Json>,"user_id": string | null
                   }
@@ -71,16 +85,54 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
-                },"customers": {
+                },"customer_submissions": {
                   Row: {
-                    "address_text": string | null,"birth_date": string | null,"created_at": string,"display_name": string,"do_not_contact": boolean,"email": string | null,"first_seen_at": string,"gender": string | null,"has_jubelio": boolean,"has_linevu": boolean,"id": string,"notes": string | null,"phone_normalized": string | null,"phone_status": string,"updated_at": string
+                    "birth_date": string | null,"created_at": string,"customer_id": string | null,"email": string | null,"full_name": string,"gender": string | null,"handled_at": string | null,"handled_by": string | null,"id": string,"phone_normalized": string,"status": string,"wa_consent": boolean
                   }
                   ComputedFields: never
                   Insert: {
-                    "address_text"?: string | null,"birth_date"?: string | null,"created_at"?: string,"display_name": string,"do_not_contact"?: boolean,"email"?: string | null,"first_seen_at"?: string,"gender"?: string | null,"has_jubelio"?: boolean,"has_linevu"?: boolean,"id"?: string,"notes"?: string | null,"phone_normalized"?: string | null,"phone_status"?: string,"updated_at"?: string
+                    "birth_date"?: string | null,"created_at"?: string,"customer_id"?: string | null,"email"?: string | null,"full_name": string,"gender"?: string | null,"handled_at"?: string | null,"handled_by"?: string | null,"id"?: string,"phone_normalized": string,"status"?: string,"wa_consent"?: boolean
                   }
                   Update: {
-                    "address_text"?: string | null,"birth_date"?: string | null,"created_at"?: string,"display_name"?: string,"do_not_contact"?: boolean,"email"?: string | null,"first_seen_at"?: string,"gender"?: string | null,"has_jubelio"?: boolean,"has_linevu"?: boolean,"id"?: string,"notes"?: string | null,"phone_normalized"?: string | null,"phone_status"?: string,"updated_at"?: string
+                    "birth_date"?: string | null,"created_at"?: string,"customer_id"?: string | null,"email"?: string | null,"full_name"?: string,"gender"?: string | null,"handled_at"?: string | null,"handled_by"?: string | null,"id"?: string,"phone_normalized"?: string,"status"?: string,"wa_consent"?: boolean
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "customer_submissions_customer_id_fkey"
+      columns: ["customer_id"]
+isOneToOne: false
+      referencedRelation: "customer_directory"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "customer_submissions_customer_id_fkey"
+      columns: ["customer_id"]
+isOneToOne: false
+      referencedRelation: "customers"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "customer_submissions_handled_by_fkey"
+      columns: ["handled_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "customer_submissions_handled_by_fkey"
+      columns: ["handled_by"]
+isOneToOne: false
+      referencedRelation: "staff_directory"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"customers": {
+                  Row: {
+                    "address_text": string | null,"birth_date": string | null,"created_at": string,"display_name": string,"do_not_contact": boolean,"email": string | null,"first_seen_at": string,"gender": string | null,"has_jubelio": boolean,"has_linevu": boolean,"id": string,"notes": string | null,"phone_normalized": string | null,"phone_status": string,"updated_at": string,"wa_consent_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address_text"?: string | null,"birth_date"?: string | null,"created_at"?: string,"display_name": string,"do_not_contact"?: boolean,"email"?: string | null,"first_seen_at"?: string,"gender"?: string | null,"has_jubelio"?: boolean,"has_linevu"?: boolean,"id"?: string,"notes"?: string | null,"phone_normalized"?: string | null,"phone_status"?: string,"updated_at"?: string,"wa_consent_at"?: string | null
+                  }
+                  Update: {
+                    "address_text"?: string | null,"birth_date"?: string | null,"created_at"?: string,"display_name"?: string,"do_not_contact"?: boolean,"email"?: string | null,"first_seen_at"?: string,"gender"?: string | null,"has_jubelio"?: boolean,"has_linevu"?: boolean,"id"?: string,"notes"?: string | null,"phone_normalized"?: string | null,"phone_status"?: string,"updated_at"?: string,"wa_consent_at"?: string | null
                   }
                   Relationships: [
                     
@@ -101,14 +153,14 @@ isOneToOne: false
                   ]
                 },"followup_rules": {
                   Row: {
-                    "created_at": string,"days_after": number,"id": string,"is_active": boolean,"name": string,"product_id": string | null,"template_id": string | null,"updated_at": string
+                    "auto_create": boolean,"created_at": string,"days_after": number,"id": string,"is_active": boolean,"name": string,"product_id": string | null,"template_id": string | null,"trigger": string,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"days_after": number,"id"?: string,"is_active"?: boolean,"name": string,"product_id"?: string | null,"template_id"?: string | null,"updated_at"?: string
+                    "auto_create"?: boolean,"created_at"?: string,"days_after": number,"id"?: string,"is_active"?: boolean,"name": string,"product_id"?: string | null,"template_id"?: string | null,"trigger"?: string,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"days_after"?: number,"id"?: string,"is_active"?: boolean,"name"?: string,"product_id"?: string | null,"template_id"?: string | null,"updated_at"?: string
+                    "auto_create"?: boolean,"created_at"?: string,"days_after"?: number,"id"?: string,"is_active"?: boolean,"name"?: string,"product_id"?: string | null,"template_id"?: string | null,"trigger"?: string,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -127,17 +179,29 @@ isOneToOne: false
                   ]
                 },"followups": {
                   Row: {
-                    "closed_at": string | null,"created_at": string,"created_by": string | null,"customer_id": string,"followup_rule_id": string | null,"id": string,"kind": string,"message_text": string | null,"note": string | null,"outcome_note": string | null,"planned_date": string,"product_id": string | null,"product_text": string | null,"replied_at": string | null,"sent_at": string | null,"source_order_id": string | null,"status": string,"template_id": string | null,"updated_at": string,"updated_by": string | null
+                    "assigned_to": string | null,"closed_at": string | null,"created_at": string,"created_by": string | null,"customer_id": string,"followup_rule_id": string | null,"id": string,"kind": string,"message_text": string | null,"note": string | null,"outcome_note": string | null,"planned_date": string,"product_id": string | null,"product_text": string | null,"replied_at": string | null,"sent_at": string | null,"source_analysis_id": string | null,"source_order_id": string | null,"status": string,"template_id": string | null,"updated_at": string,"updated_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "closed_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"customer_id": string,"followup_rule_id"?: string | null,"id"?: string,"kind"?: string,"message_text"?: string | null,"note"?: string | null,"outcome_note"?: string | null,"planned_date": string,"product_id"?: string | null,"product_text"?: string | null,"replied_at"?: string | null,"sent_at"?: string | null,"source_order_id"?: string | null,"status"?: string,"template_id"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                    "assigned_to"?: string | null,"closed_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"customer_id": string,"followup_rule_id"?: string | null,"id"?: string,"kind"?: string,"message_text"?: string | null,"note"?: string | null,"outcome_note"?: string | null,"planned_date": string,"product_id"?: string | null,"product_text"?: string | null,"replied_at"?: string | null,"sent_at"?: string | null,"source_analysis_id"?: string | null,"source_order_id"?: string | null,"status"?: string,"template_id"?: string | null,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Update: {
-                    "closed_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"customer_id"?: string,"followup_rule_id"?: string | null,"id"?: string,"kind"?: string,"message_text"?: string | null,"note"?: string | null,"outcome_note"?: string | null,"planned_date"?: string,"product_id"?: string | null,"product_text"?: string | null,"replied_at"?: string | null,"sent_at"?: string | null,"source_order_id"?: string | null,"status"?: string,"template_id"?: string | null,"updated_at"?: string,"updated_by"?: string | null
+                    "assigned_to"?: string | null,"closed_at"?: string | null,"created_at"?: string,"created_by"?: string | null,"customer_id"?: string,"followup_rule_id"?: string | null,"id"?: string,"kind"?: string,"message_text"?: string | null,"note"?: string | null,"outcome_note"?: string | null,"planned_date"?: string,"product_id"?: string | null,"product_text"?: string | null,"replied_at"?: string | null,"sent_at"?: string | null,"source_analysis_id"?: string | null,"source_order_id"?: string | null,"status"?: string,"template_id"?: string | null,"updated_at"?: string,"updated_by"?: string | null
                   }
                   Relationships: [
                     {
+      foreignKeyName: "followups_assigned_to_fkey"
+      columns: ["assigned_to"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "followups_assigned_to_fkey"
+      columns: ["assigned_to"]
+isOneToOne: false
+      referencedRelation: "staff_directory"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "followups_created_by_fkey"
       columns: ["created_by"]
 isOneToOne: false
@@ -172,6 +236,12 @@ isOneToOne: false
       columns: ["product_id"]
 isOneToOne: false
       referencedRelation: "products"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "followups_source_analysis_id_fkey"
+      columns: ["source_analysis_id"]
+isOneToOne: false
+      referencedRelation: "skin_analyses"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "followups_source_order_id_fkey"
@@ -315,6 +385,32 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"notification_state": {
+                  Row: {
+                    "seen_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "seen_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "seen_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "notification_state_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "notification_state_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "staff_directory"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"order_items": {
                   Row: {
                     "id": string,"is_free_gift": boolean,"jubelio_detail_id": number | null,"order_id": string,"product_id": string | null,"product_name": string,"promotion_name": string | null,"qty": number,"sku": string | null,"unit_price": number
@@ -395,14 +491,14 @@ isOneToOne: false
                   ]
                 },"products": {
                   Row: {
-                    "id": string,"is_active": boolean,"jubelio_item_id": number,"name": string,"sku": string | null,"synced_at": string
+                    "id": string,"is_active": boolean,"jubelio_item_id": number,"name": string,"sku": string | null,"synced_at": string,"usage_note": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "id"?: string,"is_active"?: boolean,"jubelio_item_id": number,"name": string,"sku"?: string | null,"synced_at"?: string
+                    "id"?: string,"is_active"?: boolean,"jubelio_item_id": number,"name": string,"sku"?: string | null,"synced_at"?: string,"usage_note"?: string | null
                   }
                   Update: {
-                    "id"?: string,"is_active"?: boolean,"jubelio_item_id"?: number,"name"?: string,"sku"?: string | null,"synced_at"?: string
+                    "id"?: string,"is_active"?: boolean,"jubelio_item_id"?: number,"name"?: string,"sku"?: string | null,"synced_at"?: string,"usage_note"?: string | null
                   }
                   Relationships: [
                     
@@ -637,6 +733,9 @@ isOneToOne: false
 "can_read":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"create_auto_followups":
+{ Args: { "p_max_age"?: string,"p_order_id": string }; Returns: number
+                           },
 "customer_detail":
 { Args: { "p_id": string }; Returns: Json
                            },
@@ -646,8 +745,8 @@ isOneToOne: false
             }[]
                            },
 "customer_search":
-{ Args: { "p_channel"?: string,"p_has_skin"?: boolean,"p_last_from"?: string,"p_last_to"?: string,"p_limit"?: number,"p_max_spend"?: number,"p_member"?: boolean,"p_min_spend"?: number,"p_offset"?: number,"p_q"?: string,"p_rfm"?: string,"p_salesman"?: number,"p_segment"?: string,"p_skin_type"?: string,"p_sort"?: string,"p_source"?: string }; Returns: {
-              "channels": (string)[],"display_name": string,"do_not_contact": boolean,"followup_overdue": boolean,"has_jubelio": boolean,"has_linevu": boolean,"id": string,"is_store": boolean,"last_order_at": string,"last_salesman": string,"last_skin_at": string,"member_since": string,"next_followup": string,"order_count": number,"phone": string,"phone_status": string,"rfm_segment": string,"skin_type": string,"total_count": number,"total_spend": number
+{ Args: { "p_channel"?: string,"p_complete"?: boolean,"p_has_skin"?: boolean,"p_last_from"?: string,"p_last_to"?: string,"p_limit"?: number,"p_max_spend"?: number,"p_member"?: boolean,"p_min_spend"?: number,"p_offset"?: number,"p_q"?: string,"p_rfm"?: string,"p_salesman"?: number,"p_segment"?: string,"p_skin_type"?: string,"p_sort"?: string,"p_source"?: string }; Returns: {
+              "channels": (string)[],"data_complete": boolean,"display_name": string,"do_not_contact": boolean,"followup_overdue": boolean,"has_jubelio": boolean,"has_linevu": boolean,"id": string,"is_store": boolean,"last_order_at": string,"last_salesman": string,"last_skin_at": string,"member_since": string,"next_followup": string,"order_count": number,"phone": string,"phone_status": string,"rfm_segment": string,"skin_type": string,"total_count": number,"total_spend": number
             }[]
                            },
 "customer_timeline":
@@ -662,8 +761,17 @@ isOneToOne: false
 "erase_customer":
 { Args: { "p_id": string }; Returns: Json
                            },
+"focus_channels":
+{ Args: Record<PropertyKey, never>; Returns: (string)[]
+                           },
+"followup_activity":
+{ Args: { "p_from": string,"p_to": string }; Returns: Json
+                           },
 "followup_conversion":
 { Args: { "p_days"?: number }; Returns: Json
+                           },
+"handle_submission":
+{ Args: { "p_id": string,"p_status": string }; Returns: undefined
                            },
 "is_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
@@ -671,13 +779,28 @@ isOneToOne: false
 "is_staff":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"is_super_admin":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"is_supervisor":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
 "link_skin_analysis":
 { Args: { "p_analysis_id": string,"p_link": Json }; Returns: string
+                           },
+"list_id":
+{ Args: { "a": (string)[] }; Returns: string
                            },
 "log_export":
 { Args: { "p_filters": Json,"p_rows": number }; Returns: undefined
                            },
 "log_login":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"log_sales_export":
+{ Args: { "p_from": string,"p_orders": number,"p_to": string }; Returns: undefined
+                           },
+"mark_notifications_seen":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "mask_phone":
@@ -686,17 +809,32 @@ isOneToOne: false
 "merge_customers":
 { Args: { "p_from": string,"p_into": string }; Returns: Json
                            },
+"my_notifications":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "my_role":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
 "nav_counts":
 { Args: { "p_mine"?: boolean }; Returns: Json
                            },
+"qr_form_token":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
 "reject_skin_candidate":
 { Args: { "p_analysis_id": string,"p_customer_id": string,"p_score"?: number }; Returns: undefined
                            },
+"render_message":
+{ Args: { "p_body": string,"p_name": string,"p_product": string,"p_usage": string }; Returns: string
+                           },
 "rfm_summary":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"rotate_qr_form_token":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"sales_export":
+{ Args: { "p_from": string,"p_to": string }; Returns: Json
                            },
 "salesman_summary":
 { Args: Record<PropertyKey, never>; Returns: {
@@ -705,6 +843,9 @@ isOneToOne: false
                            },
 "save_skin_analysis":
 { Args: { "p": Json }; Returns: Json
+                           },
+"security_report":
+{ Args: Record<PropertyKey, never>; Returns: Json
                            },
 "skin_match_candidates":
 { Args: { "p_analysis_id"?: string,"p_name": string,"p_phone"?: string }; Returns: {
@@ -724,6 +865,9 @@ isOneToOne: false
                            },
 "store_stats":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"submit_customer_form":
+{ Args: { "p_birth_date"?: string,"p_consent"?: boolean,"p_email"?: string,"p_gender"?: string,"p_name": string,"p_phone": string,"p_token": string,"p_website"?: string }; Returns: Json
                            },
 "sync_contact_details":
 { Args: { "rows": Json }; Returns: Json

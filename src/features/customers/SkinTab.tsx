@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { supabase } from '../../lib/supabase';
 import { formatDate } from '../../lib/format';
-import { GRADE_LABEL, METRIC_LABEL, SEBUM_LEVEL_LABEL, SKIN_TYPE_LABEL } from '../../lib/skin-labels';
+import { GRADE_LABEL, METRIC_LABEL, SEBUM_LEVEL_LABEL, SKIN_TYPE_LABEL } from '../../domain/skin-labels';
 import { METRICS, type Metric } from '../../pdf/types';
 import { ageOn, badMetrics, compareMetric, groupBySubject, metricOf, metricSeries, trendSeries, type AnalysisRow } from './skin';
 import { useAnalyses } from './data';
@@ -41,7 +41,7 @@ export function SkinTab({ customerId }: { customerId: string }) {
   const list = subject.analyses;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       {subjects.length > 1 && (
         <div className="card space-y-2">
           <p className="text-sm text-slate-700">Nomor ini dipakai lebih dari satu orang. Grafik ditampilkan per orang:</p>
@@ -86,7 +86,7 @@ function Charts({ analyses }: { analyses: AnalysisRow[] }) {
   const trend = trendSeries(analyses);
   const series = metricSeries(analyses, metric);
   return (
-    <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <section className="card space-y-2">
         <h3 className="font-semibold">Usia kulit & kelembapan</h3>
         <ResponsiveContainer width="100%" height={260}>
@@ -180,7 +180,7 @@ function Compare({ analyses }: { analyses: AnalysisRow[] }) {
       </div>
 
       {!single && (
-        <div className="grid items-start gap-5 lg:grid-cols-2">
+        <div className="grid items-start gap-4 lg:grid-cols-2">
           <table className="text-sm">
             <caption className="mb-1 text-left font-medium">{METRIC_LABEL[metric]} per zona</caption>
             <thead className="text-left text-slate-600"><tr><th className="pr-4">Zona</th><th className="pr-4">Sebelum</th><th className="pr-4">Sesudah</th><th>Δ</th></tr></thead>

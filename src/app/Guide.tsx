@@ -5,10 +5,10 @@ import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, BadgeCheck, CircleHelp, Compass, CornerDownLeft, LogOut, Search, Sparkles, type LucideIcon } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { looksLikePhone, matches, rank } from '../lib/match';
-import type { Role } from '../lib/username';
+import type { Role } from '../domain/username';
 import { useOpenCustomer } from '../features/customers/QuickView';
-import { Avatar, Sheet } from '../components/ui';
-import { navFor } from './nav';
+import { Avatar, Sheet, useDialog } from '../components/ui';
+import { navFor } from './routes';
 import { helpFor, tourFor } from './help';
 
 type Item =
@@ -56,17 +56,14 @@ function CommandPalette({ role, onClose, onHelp, onTour, onSignOut }: { role: Ro
   const [active, setActive] = useState(0);
   const listRef = useRef<HTMLUListElement>(null);
   useEffect(() => { const t = setTimeout(() => setTerm(q.trim()), 200); return () => clearTimeout(t); }, [q]);
-  useEffect(() => {
-    const prev = document.activeElement as HTMLElement | null;
-    document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = ''; prev?.focus?.(); };
-  }, []);
+  const box = useRef<HTMLDivElement>(null);
+  useDialog(box, true, onClose);
 
   const customers = useQuery({
     queryKey: ['quick_search', term, 'palette'],
     enabled: term.length >= 2,
     queryFn: async () => {
-      const { data, error } = await supabase.rpc('customer_search', { p_q: term, p_segment: 'all', p_limit: 6 });
+      const { data, error } = await supabase.rpc('customer_search', { p_q: term, p_segment: 'store', p_limit: 6 });
       if (error) throw error;
       return data as { id: string; display_name: string; phone: string | null; phone_status: string; member_since: string | null }[];
     },
@@ -91,7 +88,7 @@ function CommandPalette({ role, onClose, onHelp, onTour, onSignOut }: { role: Ro
       : [];
     const all: Item[] = q.trim().length >= 2
       ? [{ kind: 'action', id: 'act:all', label: `Cari “${q.trim()}” di daftar pelanggan`, hint: 'Semua hasil', icon: Search,
-          run: close(() => navigate(`/pelanggan?segmen=all&q=${encodeURIComponent(q.trim())}`)) }]
+          run: close(() => navigate(`/pelanggan?q=${encodeURIComponent(q.trim())}`)) }]
       : [];
     return looksLikePhone(q) ? [...people, ...all, ...pages, ...actions] : [...pages, ...people, ...all, ...actions];
   }, [q, term, customers.data, role, navigate, openCustomer, onClose, onHelp, onTour, onSignOut]);
@@ -103,7 +100,6 @@ function CommandPalette({ role, onClose, onHelp, onTour, onSignOut }: { role: Ro
     if (e.key === 'ArrowDown') { e.preventDefault(); setActive((a) => Math.min(a + 1, items.length - 1)); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)); }
     else if (e.key === 'Enter') { e.preventDefault(); items[active]?.run(); }
-    else if (e.key === 'Escape') { e.preventDefault(); onClose(); }
   };
 
   const section = (i: number) => {
@@ -115,7 +111,7 @@ function CommandPalette({ role, onClose, onHelp, onTour, onSignOut }: { role: Ro
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center px-4 pt-[12vh]" role="dialog" aria-modal="true" aria-label="Perintah cepat">
       <button className="absolute inset-0 cursor-default bg-slate-900/40" aria-label="Tutup" tabIndex={-1} onClick={onClose} />
-      <div className="relative flex max-h-[70vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl" onKeyDown={onKey}>
+      <div ref={box} className="relative flex max-h-[70vh] w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl" onKeyDown={onKey}>
         <div className="flex items-center gap-3 border-b border-slate-100 px-4">
           <Search className="size-5 shrink-0 text-slate-400" aria-hidden />
           <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cari halaman, pelanggan (nama / HP), atau perintah…"
@@ -145,7 +141,7 @@ function CommandPalette({ role, onClose, onHelp, onTour, onSignOut }: { role: Ro
               </li>
             );
           })}
-          {term.length >= 2 && customers.isFetching && items.length > 0 && <li className="px-3 py-2 text-xs text-slate-400">Mencari pelanggan…</li>}
+          {term.length >= 2 && customers.isFetching && items.length > 0 && <li className="px-3 py-2 text-xs text-slate-500">Mencari pelanggan…</li>}
         </ul>
         <div className="hidden items-center gap-4 border-t border-slate-100 px-4 py-2 text-xs text-slate-500 sm:flex">
           <span><kbd className="font-sans">↑</kbd> <kbd className="font-sans">↓</kbd> pilih</span><span><kbd className="font-sans">Enter</kbd> buka</span><span><kbd className="font-sans">?</kbd> bantuan</span>
@@ -160,7 +156,7 @@ function HelpSheet({ open, onClose, onTour }: { open: boolean; onClose: () => vo
   const h = helpFor(pathname);
   return (
     <Sheet open={open} onClose={onClose} title={h ? `Bantuan: ${h.title}` : 'Bantuan'}>
-      <div className="space-y-6 text-sm">
+      <div className="space-y-4 text-sm">
         {h ? (
           <section className="space-y-3">
             <p className="text-slate-700">{h.intro}</p>
@@ -189,11 +185,7 @@ function Tour({ role, onDone }: { role: Role; onDone: () => void }) {
   const last = i === steps.length - 1;
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => { ref.current?.focus(); }, [i]);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onDone(); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onDone]);
+  useDialog(ref, true, onDone);
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="tour-title">
       <div className="absolute inset-0 bg-slate-900/40" aria-hidden />

@@ -3,9 +3,9 @@ import { useQuery } from '@tanstack/react-query';
 import { History, MessageCircle, ScanFace, ShoppingBag } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { formatDateTime, formatRupiah } from '../../lib/format';
-import { CHANNEL_LABEL, FOLLOWUP_STATUS_LABEL, orderStatusLabel } from '../../lib/labels';
-import { METRIC_LABEL, SKIN_TYPE_LABEL } from '../../lib/skin-labels';
-import type { Channel } from '../../lib/jubelio-map';
+import { FOLLOWUP_STATUS_LABEL, orderStatusLabel } from '../../domain/labels';
+import { METRIC_LABEL, SKIN_TYPE_LABEL } from '../../domain/skin-labels';
+import type { Channel } from '../../domain/jubelio-map';
 import type { Metric, SkinType } from '../../pdf/types';
 import { Badge, EmptyState, Notice, Skeleton } from '../../components/ui';
 import { KIND_LABEL, type FollowupKind } from '../followups/Followups';
@@ -35,7 +35,7 @@ export function TimelineTab({ customerId }: { customerId: string }) {
   if (!q.data?.length) return <EmptyState icon={History} title="Belum ada riwayat" description="Transaksi, cek kulit, dan follow up akan tampil berurutan di sini." />;
 
   return (
-    <ol className="relative max-w-3xl space-y-4 border-l border-slate-200 pl-6">
+    <ol className="relative space-y-2.5 border-l border-slate-200 pl-5">
       {q.data.map((e) => {
         const { I, cls } = ICON[e.type];
         return (
@@ -44,7 +44,7 @@ export function TimelineTab({ customerId }: { customerId: string }) {
             <div className="card p-4">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <div className="font-medium">
-                  {e.type === 'order' && <>Belanja di {CHANNEL_LABEL[e.channel]} {e.status !== 'COMPLETED' && <Badge>{orderStatusLabel(e.status)}</Badge>}</>}
+                  {e.type === 'order' && <>Belanja di toko {e.status !== 'COMPLETED' && <Badge>{orderStatusLabel(e.status)}</Badge>}</>}
                   {e.type === 'skin' && <>Cek kulit LineVu</>}
                   {e.type === 'followup' && <>Follow up {e.kind !== 'manual' && <Badge tone="navy">{KIND_LABEL[e.kind]}</Badge>} <Badge>{FOLLOWUP_STATUS_LABEL[e.status]}</Badge></>}
                 </div>

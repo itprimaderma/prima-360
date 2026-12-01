@@ -1,12 +1,13 @@
 // Sprint 2 (B6, B7): admin-managed rules. Product suggestions from skin results; follow-up suggestions N days after
 // a store purchase. Both only produce suggestions — a BA always decides and sends.
+import { can } from '../../domain/permissions';
 import { useState, type FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pencil, Plus, Sparkles, Trash2, Wand2 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import { GRADE_LABEL, METRIC_LABEL, SKIN_TYPE_LABEL } from '../../lib/skin-labels';
+import { GRADE_LABEL, METRIC_LABEL, SKIN_TYPE_LABEL } from '../../domain/skin-labels';
 import { METRICS, type Grade, type Metric, type SkinType } from '../../pdf/types';
-import type { ProductRule } from '../../lib/recommend';
+import type { ProductRule } from '../../domain/recommend';
 import { Badge, DataTable, EmptyState, Notice, PageHeader, Spinner, td, th } from '../../components/ui';
 import { useToast } from '../../components/toast';
 import { useAuth } from '../auth/AuthProvider';
@@ -14,7 +15,7 @@ import { useProductRules } from '../customers/data';
 import { useTemplates } from '../followups/Followups';
 
 interface Product { id: string; name: string; sku: string | null }
-interface FollowupRule { id: string; name: string; days_after: number; product_id: string | null; template_id: string | null; is_active: boolean; products: { name: string } | null; message_templates: { name: string } | null }
+interface FollowupRule { id: string; name: string; days_after: number; trigger: 'purchase' | 'skin_check'; auto_create: boolean; product_id: string | null; template_id: string | null; is_active: boolean; products: { name: string } | null; message_templates: { name: string } | null }
 
 function useProducts() {
   return useQuery({
@@ -31,7 +32,7 @@ function useFollowupRules() {
   return useQuery({
     queryKey: ['followup_rules'],
     queryFn: async () => {
-      const { data, error } = await supabase.from('followup_rules').select('id, name, days_after, product_id, template_id, is_active, products(name), message_templates(name)').order('days_after');
+      const { data, error } = await supabase.from('followup_rules').select('id, name, days_after, trigger, auto_create, product_id, template_id, is_active, products(name), message_templates(name)').order('trigger').order('days_after');
       if (error) throw error;
       return data as unknown as FollowupRule[];
     },
@@ -45,12 +46,12 @@ export const conditionLabel = (r: Pick<ProductRule, 'kind' | 'metric' | 'grades'
 
 export function RulesPage() {
   const { profile } = useAuth();
-  const isAdmin = profile?.role === 'admin';
+  const isAdmin = can(profile?.role, 'settings.edit');
   return (
-    <div className="space-y-8">
+    <div className="space-y-4">
       <PageHeader icon={Wand2} title="Aturan Otomatis"
         description="Aturan hanya menghasilkan saran. BA tetap memilih produk dan menekan kirim sendiri; tidak ada pesan yang terkirim otomatis." />
-      {!isAdmin && <Notice tone="info">Hanya admin yang bisa mengubah aturan.</Notice>}
+      {!isAdmin && <Notice tone="info">Hanya admin dan super admin yang bisa mengubah aturan.</Notice>}
       <ProductRules isAdmin={isAdmin} />
       <FollowupRules isAdmin={isAdmin} />
     </div>
@@ -198,21 +199,22 @@ function FollowupRules({ isAdmin }: { isAdmin: boolean }) {
     <section className="space-y-3">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="flex items-center gap-2 text-lg font-semibold"><Wand2 className="size-5 text-slate-400" aria-hidden />Saran follow up setelah belanja</h2>
-          <p className="text-sm text-slate-500">N hari setelah pelanggan belanja di toko, saran follow up muncul di Tugas Hari Ini (berlaku 7 hari).</p>
+          <h2 className="flex items-center gap-2 text-lg font-semibold"><Wand2 className="size-5 text-slate-400" aria-hidden />Saran follow up otomatis</h2>
+          <p className="text-sm text-slate-500">N hari setelah pelanggan belanja di toko atau cek kulit LineVu terakhir. "Otomatis": follow up langsung dibuat saat ada penjualan baru; "Saran": muncul di Tugas Hari Ini (berlaku 7 hari).</p>
         </div>
         {isAdmin && editing !== 'new' && <button className="btn-primary" onClick={() => setEditing('new')}><Plus className="size-4" aria-hidden />Aturan baru</button>}
       </div>
       {editing && <FollowupRuleForm rule={editing === 'new' ? null : editing} onDone={() => setEditing(null)} />}
       {rules.isLoading ? <Spinner /> : (
         <DataTable>
-          <thead><tr><th className={th}>Nama</th><th className={th}>Kapan</th><th className={th}>Produk</th><th className={th}>Template</th><th className={th}>Status</th>{isAdmin && <th className={th} />}</tr></thead>
+          <thead><tr><th className={th}>Nama</th><th className={th}>Kapan</th><th className={th}>Cara</th><th className={th}>Produk</th><th className={th}>Template</th><th className={th}>Status</th>{isAdmin && <th className={th} />}</tr></thead>
           <tbody>
             {rules.data?.map((r) => (
               <tr key={r.id} className="hover:bg-slate-50/60">
                 <td className={`${td} font-medium`}>{r.name}</td>
-                <td className={`${td} whitespace-nowrap`}>{r.days_after} hari setelah belanja</td>
-                <td className={td}>{r.products?.name ?? 'Semua produk'}</td>
+                <td className={`${td} whitespace-nowrap`}>{r.days_after} hari setelah {r.trigger === 'skin_check' ? 'cek kulit terakhir' : 'belanja'}</td>
+                <td className={td}>{r.auto_create ? <Badge tone="navy" title="Follow up langsung dibuat saat ada penjualan baru">Otomatis</Badge> : <Badge title="Muncul sebagai saran di Tugas Hari Ini">Saran</Badge>}</td>
+                <td className={td}>{r.trigger === 'skin_check' ? '—' : r.products?.name ?? 'Semua produk'}</td>
                 <td className={td}>{r.message_templates?.name ?? '—'}</td>
                 <td className={td}>
                   {isAdmin ? (
@@ -235,10 +237,10 @@ function FollowupRuleForm({ rule, onDone }: { rule: FollowupRule | null; onDone:
   const toast = useToast();
   const products = useProducts();
   const templates = useTemplates();
-  const [f, setF] = useState({ name: rule?.name ?? '', days_after: rule?.days_after ?? 14, product_id: rule?.product_id ?? '', template_id: rule?.template_id ?? '', is_active: rule?.is_active ?? true });
+  const [f, setF] = useState({ name: rule?.name ?? '', days_after: rule?.days_after ?? 14, trigger: rule?.trigger ?? 'purchase', auto_create: rule?.auto_create ?? false, product_id: rule?.product_id ?? '', template_id: rule?.template_id ?? '', is_active: rule?.is_active ?? true });
   const save = useMutation({
     mutationFn: async () => {
-      const row = { name: f.name.trim(), days_after: f.days_after, product_id: f.product_id || null, template_id: f.template_id || null, is_active: f.is_active };
+      const row = { name: f.name.trim(), days_after: f.days_after, trigger: f.trigger, auto_create: f.trigger === 'purchase' && f.auto_create, product_id: f.trigger === 'skin_check' ? null : f.product_id || null, template_id: f.template_id || null, is_active: f.is_active };
       const { error } = rule ? await supabase.from('followup_rules').update(row).eq('id', rule.id) : await supabase.from('followup_rules').insert(row);
       if (error) throw error;
     },
@@ -246,16 +248,27 @@ function FollowupRuleForm({ rule, onDone }: { rule: FollowupRule | null; onDone:
   });
   return (
     <form onSubmit={(e) => { e.preventDefault(); save.mutate(); }} className="card space-y-4">
-      <div className="grid gap-4 md:grid-cols-4">
+      <div className="grid gap-3 md:grid-cols-5">
         <label className="block md:col-span-2"><span className="label">Nama aturan</span>
           <input className="input" required value={f.name} placeholder="mis. Pengingat restock serum" onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
-        <label className="block"><span className="label">Hari setelah belanja</span>
+        <label className="block"><span className="label">Hari setelah</span>
+          <select className="input" value={f.trigger} onChange={(e) => setF({ ...f, trigger: e.target.value as FollowupRule['trigger'] })}>
+            <option value="purchase">belanja di toko</option>
+            <option value="skin_check">cek kulit LineVu terakhir</option>
+          </select></label>
+        <label className="block"><span className="label">Jumlah hari</span>
           <input className="input" inputMode="numeric" required value={f.days_after} onChange={(e) => setF({ ...f, days_after: Math.min(365, Math.max(1, Number(e.target.value.replace(/\D/g, '') || 1))) })} /></label>
         <label className="flex items-end gap-2 pb-3 text-sm"><input type="checkbox" className="size-5" checked={f.is_active} onChange={(e) => setF({ ...f, is_active: e.target.checked })} />Aktif</label>
       </div>
+      <div>
+        <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" className="mt-0.5 size-5" disabled={f.trigger !== 'purchase'} checked={f.trigger === 'purchase' && f.auto_create} onChange={(e) => setF({ ...f, auto_create: e.target.checked })} />
+          <span>Langsung buat follow up saat ada penjualan baru<span className="block text-xs text-slate-500">Kalau tidak dicentang, aturan ini hanya muncul sebagai saran di Tugas Hari Ini.</span></span>
+        </label>
+      </div>
       <div className="grid gap-4 md:grid-cols-2">
         <label className="block"><span className="label">Hanya untuk produk (opsional)</span>
-          <select className="input" value={f.product_id} onChange={(e) => setF({ ...f, product_id: e.target.value })}>
+          <select className="input" disabled={f.trigger === 'skin_check'} value={f.product_id} onChange={(e) => setF({ ...f, product_id: e.target.value })}>
             <option value="">Semua produk</option>
             {products.data?.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select></label>

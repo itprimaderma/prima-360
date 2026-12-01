@@ -1,11 +1,12 @@
 // FR-M1 / FR-L7: LineVu analyses not yet linked to a customer. The system only suggests; the BA decides (§6.4).
+import { can } from '../../domain/permissions';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, GitMerge } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { EmptyState, Notice, PageHeader, Spinner } from '../../components/ui';
 import { formatDate, formatDateTime } from '../../lib/format';
-import { GENDER_LABEL } from '../../lib/skin-labels';
+import { GENDER_LABEL } from '../../domain/skin-labels';
 import { useAuth } from '../auth/AuthProvider';
 import { CustomerLinker } from './CustomerLinker';
 import type { Link } from './draft';
@@ -17,7 +18,7 @@ interface Pending {
 
 export function ReviewPage() {
   const { profile } = useAuth();
-  const canAct = profile?.role === 'admin' || profile?.role === 'ba';
+  const canAct = can(profile?.role, 'serve');
   const queue = useQuery({
     queryKey: ['review_queue'],
     queryFn: async () => {
@@ -31,7 +32,7 @@ export function ReviewPage() {
   const [open, setOpen] = useState<string | null>(null);
 
   return (
-    <div className="max-w-4xl space-y-5">
+    <div className="space-y-4">
       <PageHeader icon={GitMerge} title="Review Penggabungan"
         description="Hasil LineVu yang belum tertaut ke pelanggan. Sistem hanya mengusulkan kandidat; Anda yang memutuskan." />
       {queue.isLoading && <Spinner />}
@@ -70,7 +71,7 @@ function LinkPanel({ analysis, onDone }: { analysis: Pending; onDone: () => void
       const { error } = await supabase.rpc('link_skin_analysis', { p_analysis_id: analysis.id, p_link: l });
       if (error) throw error;
     },
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['review_queue'] }); onDone(); },
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ['review_queue'] }); qc.invalidateQueries({ queryKey: ['notifications'] }); onDone(); },
   });
   return (
     <div className="space-y-3 border-t border-slate-100 pt-3">

@@ -11,7 +11,7 @@
 // and a 1-day overlap. Orders whose detail fails are kept in a retry list for the next run instead of being lost.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { JubelioApi, Page } from './jubelio.ts';
-import { contactRowFromDetail, mapContactDetail, mapContact, mapOrder, mapProducts, ORDER_DETAIL_VERSION, type OrderRow } from '../../src/lib/jubelio-map.ts';
+import { contactRowFromDetail, mapContactDetail, mapContact, mapOrder, mapProducts, ORDER_DETAIL_VERSION, type OrderRow } from '../../src/domain/jubelio-map.ts';
 
 export const PAGE_SIZE = 100;
 const DAY = 86_400_000;

@@ -44,7 +44,7 @@ Struktur database (tabel, fungsi, RLS) tidak ikut backup karena selalu bisa dibu
 
    ```bash
    BACKUP_PASSPHRASE='…' SUPABASE_URL='…' SUPABASE_SERVICE_ROLE_KEY='…' \
-   npx tsx scripts/restore.ts prima360-db-2026-12-06.sql.enc prima360-photos-2026-12-06.bin.enc \
+   npx tsx scripts/ops/restore.ts prima360-db-2026-12-06.sql.enc prima360-photos-2026-12-06.bin.enc \
      --db-url 'postgresql://postgres.<ref>:<password>@aws-…pooler.supabase.com:5432/postgres' --yes
    ```
 

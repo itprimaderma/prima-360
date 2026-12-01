@@ -1,12 +1,12 @@
 // Sprint 2 (A1): the customer card for the counter. Opened from the top-bar search, tasks and dashboard lists;
 // one glance: member/segment, BA, last purchase, last skin result, suggested products, notes; one tap: WA, follow-up, profile.
+import { can } from '../../domain/permissions';
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { BadgeCheck, CalendarPlus, MessageCircle, ScanFace, ShoppingBag, Sparkles, StickyNote, UserRound } from 'lucide-react';
 import { formatDate, formatRupiah } from '../../lib/format';
-import { CHANNEL_LABEL } from '../../lib/labels';
-import { METRIC_LABEL, SKIN_TYPE_LABEL } from '../../lib/skin-labels';
-import { recommendProducts, RFM } from '../../lib/recommend';
+import { METRIC_LABEL, SKIN_TYPE_LABEL } from '../../domain/skin-labels';
+import { recommendProducts, RFM } from '../../domain/recommend';
 import { Avatar, Badge, Notice, Sheet, Skeleton } from '../../components/ui';
 import { waLink } from '../followups/message';
 import { useAuth } from '../auth/AuthProvider';
@@ -47,7 +47,7 @@ function QuickView({ id, onClose }: { id: string; onClose: () => void }) {
   const d = detail.data;
   const lastSkin = analyses.data?.[analyses.data.length - 1];
   const suggestions = useMemo(() => recommendProducts(latestCheck(analyses.data), rules.data ?? [], 3), [analyses.data, rules.data]);
-  const canWrite = profile?.role === 'admin' || profile?.role === 'ba';
+  const canWrite = can(profile?.role, 'serve');
   const wa = d && !d.customer.do_not_contact ? waLink(d.customer.phone, '') : null;
   const go = (path: string) => { onClose(); navigate(path); };
 
@@ -63,7 +63,7 @@ function QuickView({ id, onClose }: { id: string; onClose: () => void }) {
       {detail.isLoading ? <div className="space-y-3"><Skeleton className="h-14 w-full" /><Skeleton className="h-24 w-full" /></div>
         : detail.error ? <Notice tone="danger">{(detail.error as Error).message}</Notice>
         : !d ? <Notice tone="warning">Pelanggan tidak ditemukan.</Notice> : (
-          <div className="space-y-6">
+          <div className="space-y-4">
             <div className="flex items-center gap-3">
               <Avatar name={d.customer.display_name} size="lg" />
               <div className="min-w-0">
@@ -86,7 +86,7 @@ function QuickView({ id, onClose }: { id: string; onClose: () => void }) {
             <Section icon={ShoppingBag} title="Belanja terakhir">
               {last.isLoading ? <Skeleton className="h-10 w-full" /> : !last.data ? <p className="text-sm text-slate-500">Belum ada order selesai.</p> : (
                 <div className="text-sm">
-                  <div className="flex justify-between gap-2"><span>{formatDate(last.data.ordered_at)} · {CHANNEL_LABEL[last.data.channel]}{last.data.salesman_name ? ` · ${last.data.salesman_name}` : ''}</span><span className="font-medium tabular-nums">{formatRupiah(last.data.grand_total)}</span></div>
+                  <div className="flex justify-between gap-2"><span>{formatDate(last.data.ordered_at)}{last.data.salesman_name ? ` · ${last.data.salesman_name}` : ''}</span><span className="font-medium tabular-nums">{formatRupiah(last.data.grand_total)}</span></div>
                   <ul className="mt-1 list-disc pl-5 text-slate-600">
                     {last.data.order_items.filter((i) => !i.is_free_gift).slice(0, 4).map((i, n) => <li key={n}>{i.qty} × {i.product_name}</li>)}
                   </ul>

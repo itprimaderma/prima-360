@@ -3,7 +3,7 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { execSync } from 'node:child_process';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { usernameToEmail } from '../../src/lib/username.ts';
+import { usernameToEmail } from '../../src/domain/username.ts';
 
 function localEnv(): Record<string, string> | null {
   try {
@@ -70,13 +70,14 @@ describe.skipIf(!URL_)('Sprint 3: merge, export audit, client errors (local Supa
     for (const id of Object.values(users)) await svc.auth.admin.deleteUser(id);
   });
 
-  it('only staff may merge, and not a customer with itself', async () => {
+  it('only supervisors and up may merge, and not a customer with itself', async () => {
     expect((await dev.rpc('merge_customers', { p_from: B, p_into: A })).error?.code).toBe('42501');
-    expect((await ba.rpc('merge_customers', { p_from: A, p_into: A })).error?.code).toBe('22023');
+    expect((await ba.rpc('merge_customers', { p_from: B, p_into: A })).error?.code).toBe('42501'); // roles, Dec 2026
+    expect((await admin.rpc('merge_customers', { p_from: A, p_into: A })).error?.code).toBe('22023');
   });
 
   it('merge moves orders and contacts, fills empty fields, keeps the keeper\'s number', async () => {
-    const { data, error } = await ba.rpc('merge_customers', { p_from: B, p_into: A });
+    const { data, error } = await admin.rpc('merge_customers', { p_from: B, p_into: A });
     expect(error).toBeNull();
     mergeId = data.merge_id;
     expect(data).toMatchObject({ into: A, orders: 1, contacts: 1 });
@@ -97,7 +98,8 @@ describe.skipIf(!URL_)('Sprint 3: merge, export audit, client errors (local Supa
   });
 
   it('undo restores the second customer with its id, data and orders', async () => {
-    const { data, error } = await ba.rpc('unmerge_customers', { p_merge_id: mergeId });
+    expect((await ba.rpc('unmerge_customers', { p_merge_id: mergeId })).error?.code).toBe('42501');
+    const { data, error } = await admin.rpc('unmerge_customers', { p_merge_id: mergeId });
     expect(error).toBeNull();
     expect(data).toBe(B);
     const b = (await svc.from('customers').select('phone_normalized, birth_date').eq('id', B).single()).data!;
@@ -107,7 +109,7 @@ describe.skipIf(!URL_)('Sprint 3: merge, export audit, client errors (local Supa
     expect((await svc.from('orders').select('customer_id').eq('jubelio_order_id', ORDER + 1).single()).data!.customer_id).toBe(B);
     expect((await svc.from('jubelio_contacts').select('customer_id').eq('jubelio_contact_id', CONTACT + 1).single()).data!.customer_id).toBe(B);
     expect((await svc.from('customer_merges').select('undone_at').eq('id', mergeId).single()).data!.undone_at).not.toBeNull();
-    expect((await ba.rpc('unmerge_customers', { p_merge_id: mergeId })).error?.code).toBe('P0002');
+    expect((await admin.rpc('unmerge_customers', { p_merge_id: mergeId })).error?.code).toBe('P0002');
   });
 
   it('a missing-number customer takes the number when merged into', async () => {

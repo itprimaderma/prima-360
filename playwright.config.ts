@@ -1,4 +1,4 @@
-// Run through `npm run test:e2e` (scripts/e2e.ts builds the app against the local Supabase stack first).
+// Run through `npm run test:e2e` (scripts/dev/e2e.ts builds the app against the local Supabase stack first).
 import { defineConfig } from '@playwright/test';
 
 export default defineConfig({

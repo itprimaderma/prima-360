@@ -1,8 +1,9 @@
 // Shared customer queries (profile, quick card, tasks) so every screen reads the same shapes and cache keys.
+import { FOCUS_CHANNELS } from '../../domain/focus';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '../../lib/supabase';
-import type { Channel } from '../../lib/jubelio-map';
-import type { LatestCheck, ProductRule, RfmSegment } from '../../lib/recommend';
+import type { Channel } from '../../domain/jubelio-map';
+import type { LatestCheck, ProductRule, RfmSegment } from '../../domain/recommend';
 import type { AnalysisRow } from './skin';
 
 export interface Detail {
@@ -10,6 +11,8 @@ export interface Detail {
     id: string; display_name: string; phone: string | null; phone_status: string; email: string | null; gender: 'female' | 'male' | null;
     birth_date: string | null; address_text: string | null; has_jubelio: boolean; has_linevu: boolean; do_not_contact: boolean;
     notes: string | null; first_seen_at: string; is_store: boolean; registered_at: string | null; rfm_segment: RfmSegment | null;
+    /** Sprint 5: WhatsApp consent (form or in person) and "data lengkap" = valid phone + birth date + gender */
+    wa_consent_at: string | null; data_complete: boolean;
   };
   contacts: { jubelio_contact_id: number; name: string; category: string | null; phone_status: string; phone: string | null }[];
   stats: { order_count: number; all_orders: number; total_spend: number; first_order_at: string | null; last_order_at: string | null;
@@ -37,7 +40,7 @@ export function useLastOrder(id: string | null | undefined) {
     queryFn: async () => {
       const { data, error } = await supabase.from('orders')
         .select('id, ordered_at, channel, grand_total, salesman_name, order_items(product_name, qty, is_free_gift)')
-        .eq('customer_id', id!).eq('status', 'COMPLETED').order('ordered_at', { ascending: false }).limit(1).maybeSingle();
+        .eq('customer_id', id!).eq('status', 'COMPLETED').in('channel', FOCUS_CHANNELS).order('ordered_at', { ascending: false }).limit(1).maybeSingle();
       if (error) throw error;
       return data as { id: string; ordered_at: string; channel: Channel; grand_total: number; salesman_name: string | null;
         order_items: { product_name: string; qty: number; is_free_gift: boolean }[] } | null;
@@ -69,6 +72,7 @@ export function latestCheck(analyses: AnalysisRow[] | undefined): LatestCheck | 
 export function useAnalyses(customerId: string) {
   return useQuery({
     queryKey: ['analyses', customerId],
+    enabled: !!customerId,
     queryFn: async () => {
       const { data, error } = await supabase.from('skin_analyses')
         .select(`id, measured_at, linevu_name, linevu_birth_date, linevu_gender, skin_age, skin_type, redness_level, acne_level,

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
-import { STAGING_FILE, checkStaging, parseEnv } from './scripts/staging-env.ts';
+import { STAGING_FILE, checkStaging, parseEnv } from './scripts/ops/staging-env.ts';
 
 /**
  * Dev-only stand-in for `netlify dev`: serves netlify/functions/<name>.mts at /.netlify/functions/<name>
@@ -74,6 +74,20 @@ export default defineConfig(({ mode }) => {
     plugins: [react(), tailwindcss(), netlifyFunctions(env)],
     // F20: build time (WIB) as the app version shown next to reported errors
     define: { 'import.meta.env.VITE_APP_VERSION': JSON.stringify(new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 16).replace('T', ' ')) },
+    build: {
+      rolldownOptions: {
+        output: {
+          // libraries that rarely change get their own long-cached files, so a release only re-downloads app code
+          codeSplitting: {
+            groups: [
+              { name: 'vendor-react', test: /node_modules[\/](react|react-dom|scheduler|react-router)[\/]/ },
+              { name: 'vendor-supabase', test: /node_modules[\/]@supabase[\/]/ },
+              { name: 'vendor-query', test: /node_modules[\/]@tanstack[\/]/ },
+            ],
+          },
+        },
+      },
+    },
     server: { port: 5173, proxy },
     preview: { port: 4173, proxy, headers: netlifyHeaders() },
   };

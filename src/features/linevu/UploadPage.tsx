@@ -112,7 +112,7 @@ export function UploadPage() {
   const current = items.find((i) => i.key === selected);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <PageHeader icon={FileUp} title="Unggah Hasil LineVu"
         description="PDF dibaca di perangkat ini dan tidak dikirim ke server. Yang disimpan hanya nilai yang sudah Anda periksa dan 11 foto kulit (dikompres)." />
 
@@ -152,7 +152,7 @@ function DropZone({ onFiles, onManual }: { onFiles: (f: FileList | null) => void
   return (
     <div onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
       onDrop={(e) => { e.preventDefault(); setOver(false); onFiles(e.dataTransfer.files); }}
-      className={`flex flex-col items-center gap-3 rounded-xl border-2 border-dashed bg-white px-6 py-10 text-center transition-colors ${over ? 'border-brand-400 bg-brand-50' : 'border-slate-300'}`}>
+      className={`flex flex-col items-center gap-3 rounded-xl border-2 border-dashed bg-white px-4 py-6 text-center transition-colors ${over ? 'border-brand-400 bg-brand-50' : 'border-slate-300'}`}>
       <span className="flex size-12 items-center justify-center rounded-full bg-brand-50 text-brand-700"><UploadCloud className="size-6" aria-hidden /></span>
       <div>
         <p className="font-medium text-ink">Seret PDF hasil LineVu ke sini</p>
@@ -221,6 +221,7 @@ function Verify({ item, onSaved, onStatus, onDraft }: {
       });
       if (rpcErr) throw new Error(rpcErr.message);
       qc.invalidateQueries({ queryKey: ['review_queue'] });
+      qc.invalidateQueries({ queryKey: ['notifications'] });
       onSaved(link ? 'Tersimpan dan tertaut ke pelanggan.' : 'Tersimpan; menunggu di Review Penggabungan.');
     } catch (e) {
       if (uploaded.length) await supabase.storage.from('skin-photos').remove(uploaded);
@@ -230,7 +231,7 @@ function Verify({ item, onSaved, onStatus, onDraft }: {
   };
 
   return (
-    <section className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+    <section className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
       <div className="space-y-2 lg:sticky lg:top-4 lg:self-start">
         {item.doc ? (
           <>
@@ -250,7 +251,7 @@ function Verify({ item, onSaved, onStatus, onDraft }: {
         )}
       </div>
 
-      <div className="space-y-5">
+      <div className="space-y-4">
         {flaggedCount > 0 && <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{flaggedCount} nilai ditandai kuning: cocokkan dengan PDF di kiri. Tanda hilang setelah nilainya Anda ubah.</p>}
         <VerifyForm draft={draft} flags={flags} errors={showErrors ? errors : {}} onShowPage={setPage}
           onChange={(d, path) => { const { [path]: _, ...rest } = flags; onDraft(d, rest); }} />

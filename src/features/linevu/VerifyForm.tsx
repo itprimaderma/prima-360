@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import { METRIC_PAGES } from '../../pdf/template';
 import type { Metric } from '../../pdf/types';
-import { GENDER_LABEL, GRADE_LABEL, METRIC_LABEL, SEBUM_LEVEL_LABEL, SKIN_TYPE_LABEL } from '../../lib/skin-labels';
+import { GENDER_LABEL, GRADE_LABEL, METRIC_LABEL, SEBUM_LEVEL_LABEL, SKIN_TYPE_LABEL } from '../../domain/skin-labels';
 import { getAt, hasToneIndex, isSebum, setAt, type Draft, type Flags } from './draft';
 
 interface Props {
@@ -50,7 +50,7 @@ export function VerifyForm({ draft, flags, errors, onChange, onShowPage }: Props
   const scale = (n: number): [number, string][] => Array.from({ length: n }, (_, i) => [i + 1, String(i + 1)]);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <section className="space-y-3" onFocusCapture={() => onShowPage(1)}>
         <h3 className="font-semibold">Identitas (halaman 1)</h3>
         <div className="grid gap-3 sm:grid-cols-2">

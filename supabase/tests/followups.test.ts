@@ -4,7 +4,7 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { execSync } from 'node:child_process';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { usernameToEmail } from '../../src/lib/username.ts';
+import { usernameToEmail } from '../../src/domain/username.ts';
 
 function localEnv(): Record<string, string> | null {
   try {
@@ -24,7 +24,7 @@ let svc: SupabaseClient, admin: SupabaseClient, ba: SupabaseClient, dev: Supabas
 const users: Record<string, string> = {};
 let cust = '', quiet = '';
 
-async function makeUser(role: 'admin' | 'ba' | 'developer') {
+async function makeUser(role: 'super_admin' | 'admin' | 'ba' | 'developer') {
   const username = `${role}_fu_${run}`;
   const { data, error } = await svc.auth.admin.createUser({ email: usernameToEmail(username), password: 'rahasia-uji-123', email_confirm: true });
   if (error) throw error;
@@ -39,7 +39,7 @@ const daysAgo = (n: number) => new Date(Date.now() + 7 * 3_600_000 - n * 86_400_
 describe.skipIf(!URL_)('follow-ups, dashboard, storage, erasure (local Supabase)', () => {
   beforeAll(async () => {
     svc = createClient(URL_!, SERVICE!, opts);
-    admin = await makeUser('admin');
+    admin = await makeUser('super_admin'); // erasure is super admin only (roles, Dec 2026)
     ba = await makeUser('ba');
     dev = await makeUser('developer');
     const { data: c } = await svc.from('customers').insert({ display_name: `Fu Uji ${run}`, phone_normalized: `62857${String(Date.now()).slice(-8)}`, phone_status: 'valid', has_jubelio: true, has_linevu: true }).select('id').single();
@@ -117,7 +117,7 @@ describe.skipIf(!URL_)('follow-ups, dashboard, storage, erasure (local Supabase)
     expect((await ba.rpc('storage_stats')).data).toBeNull();
   });
 
-  it('erasure: admin only; contacts are never re-imported, orders stay anonymous (FR-X3)', async () => {
+  it('erasure: super admin only; contacts are never re-imported, orders stay anonymous (FR-X3)', async () => {
     // give the customer a Jubelio contact and an order, as the sync would
     await svc.from('jubelio_contacts').insert({ jubelio_contact_id: CONTACT, customer_id: cust, name: `Fu Uji ${run}`, phone_status: 'missing' });
     await svc.from('orders').insert({ jubelio_order_id: ORDER, customer_id: cust, jubelio_contact_id: CONTACT, channel: 'pos', order_no: `FU-${run}`, ordered_at: new Date().toISOString(), status: 'COMPLETED', grand_total: 1000 });

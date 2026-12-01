@@ -1,6 +1,6 @@
 // FR-A2: admin-only account management. Uses service_role; verifies the caller is an active admin from the JWT.
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { usernameToEmail, validateUsername, validatePassword, normalizeUsername, ROLES, type Role } from '../../src/lib/username.ts';
+import { usernameToEmail, validateUsername, validatePassword, normalizeUsername, ROLES, type Role } from '../../src/domain/username.ts';
 import { caller, fail, json, serviceClient } from '../lib/server.ts';
 
 type Action =
@@ -15,8 +15,8 @@ const audit = (sb: SupabaseClient, user_id: string, action: string, entity_id: s
 export default async (req: Request): Promise<Response> => {
   if (req.method !== 'POST') return fail(405, 'Metode tidak didukung');
   const sb = serviceClient();
-  const me = (await caller(sb, req, ['admin']))?.id;
-  if (!me) return fail(403, 'Hanya admin yang boleh mengelola akun');
+  const me = (await caller(sb, req, ['super_admin']))?.id; // accounts: super admin only
+  if (!me) return fail(403, 'Hanya super admin yang boleh mengelola akun');
 
   let body: Action;
   try { body = await req.json(); } catch { return fail(400, 'Body bukan JSON'); }

@@ -8,6 +8,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { syncStep } from '../../netlify/lib/sync.ts';
 import { startRun } from '../../netlify/lib/server.ts';
 import type { JubelioApi } from '../../netlify/lib/jubelio.ts';
+import { ORDER_DETAIL_VERSION } from '../../src/domain/jubelio-map.ts';
 
 function localEnv(): Record<string, string> | null {
   try {
@@ -151,7 +152,7 @@ describe.skipIf(!URL_)('Jubelio sync engine (local Supabase, fake API)', () => {
     const { data: o } = await svc.from('orders')
       .select('location_name, salesman_id, salesman_name, cashier, payment_methods, detail_version, order_items(is_free_gift, promotion_name)')
       .eq('jubelio_order_id', 9_200_001).single();
-    expect(o).toMatchObject({ location_name: 'Pusat', salesman_id: SALESMAN, salesman_name: 'BA Uji', cashier: 'kasir.uji', payment_methods: ['QRIS'], detail_version: 2 });
+    expect(o).toMatchObject({ location_name: 'Pusat', salesman_id: SALESMAN, salesman_name: 'BA Uji', cashier: 'kasir.uji', payment_methods: ['QRIS'], detail_version: ORDER_DETAIL_VERSION });
     expect(o!.order_items.filter((i: any) => i.is_free_gift)).toEqual([{ is_free_gift: true, promotion_name: 'Buy2Get3' }]);
     expect((await svc.from('jubelio_salesmen').select('name, profile_id').eq('salesman_id', SALESMAN).single()).data).toEqual({ name: 'BA Uji', profile_id: null });
 
@@ -168,7 +169,7 @@ describe.skipIf(!URL_)('Jubelio sync engine (local Supabase, fake API)', () => {
     const r = await run();
     expect(r.status).toBe('succeeded');
     const { data } = await svc.from('orders').select('detail_version, salesman_name').eq('jubelio_order_id', 9_200_003).single();
-    expect(data).toEqual({ detail_version: 2, salesman_name: 'BA Uji' });
+    expect(data).toEqual({ detail_version: ORDER_DETAIL_VERSION, salesman_name: 'BA Uji' });
   });
 
   it('a second run changes nothing (idempotent)', async () => {

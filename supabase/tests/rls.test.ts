@@ -3,7 +3,7 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { execSync } from 'node:child_process';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { usernameToEmail } from '../../src/lib/username.ts';
+import { usernameToEmail } from '../../src/domain/username.ts';
 
 function localEnv(): Record<string, string> | null {
   try {
@@ -45,12 +45,12 @@ describe.skipIf(!URL)('RLS & accounts (local Supabase)', () => {
     adminFn = (await import('../../netlify/functions/admin-users.mts')).default;
     svc = createClient(URL!, SERVICE!, opts);
 
-    // bootstrap the first admin directly (the function itself requires an admin)
+    // bootstrap the first super admin directly (the function itself requires a super admin)
     const username = `adm_${run}`;
     const { data, error } = await svc.auth.admin.createUser({ email: usernameToEmail(username), password: PW, email_confirm: true });
     if (error) throw error;
     created.push(data.user.id);
-    await svc.from('profiles').insert({ id: data.user.id, username, role: 'admin', full_name: 'Admin Uji' });
+    await svc.from('profiles').insert({ id: data.user.id, username, role: 'super_admin', full_name: 'Admin Uji' });
     users.admin = { id: data.user.id, username, ...(await login(username)) };
 
     // the other two through the admin-users function (FR-A2)
@@ -90,7 +90,7 @@ describe.skipIf(!URL)('RLS & accounts (local Supabase)', () => {
   });
 
   it('three roles can log in and see their own role', async () => {
-    for (const [k, role] of [['admin', 'admin'], ['ba', 'ba'], ['dev', 'developer']] as const) {
+    for (const [k, role] of [['admin', 'super_admin'], ['ba', 'ba'], ['dev', 'developer']] as const) {
       const { data } = await users[k].client.rpc('my_role');
       expect(data).toBe(role);
     }
@@ -186,14 +186,15 @@ describe.skipIf(!URL)('RLS & accounts (local Supabase)', () => {
   describe('sync-run function (FR-S2)', () => {
     const callSync = async (token: string) => (await import('../../netlify/functions/sync-run.mts')).default(
       new Request('http://x/.netlify/functions/sync-run', { method: 'POST', headers: { authorization: `Bearer ${token}` } }));
-    it('developer may not start a sync', async () => {
+    it('developer and BA may not start a sync (admin and up only, roles Dec 2026)', async () => {
       expect((await callSync(users.dev.token)).status).toBe(403);
+      expect((await callSync(users.ba.token)).status).toBe(403);
     });
     it('a second sync is refused while one is running', async () => {
       const { data, error } = await svc.from('sync_runs')
         .insert({ trigger: 'manual', status: 'running', heartbeat_at: new Date().toISOString() }).select('id').single();
       expect(error).toBeNull();
-      try { expect((await callSync(users.ba.token)).status).toBe(409); }
+      try { expect((await callSync(users.admin.token)).status).toBe(409); }
       finally { await svc.from('sync_runs').delete().eq('id', data!.id); }
     });
   });

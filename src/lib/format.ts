@@ -18,3 +18,16 @@ export function formatDuration(fromIso: string, toIso?: string | null): string {
   const m = Math.floor(s / 60);
   return m < 60 ? `${m} mnt ${s % 60} dtk` : `${Math.floor(m / 60)} jam ${m % 60} mnt`;
 }
+
+/** "baru saja", "5 mnt lalu", "3 jam lalu", "kemarin", "4 hari lalu", then the date (notifications). */
+export function formatRelative(iso: string, now = Date.now()): string {
+  const s = Math.max(0, Math.round((now - Date.parse(iso)) / 1000));
+  if (s < 60) return 'baru saja';
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m} mnt lalu`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h} jam lalu`;
+  const d = Math.floor(h / 24);
+  if (d === 1) return 'kemarin';
+  return d < 7 ? `${d} hari lalu` : formatDate(iso);
+}

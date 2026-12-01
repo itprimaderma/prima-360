@@ -1,7 +1,7 @@
 // Shared server-side helpers for Netlify Functions. Never imported by the frontend.
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import type { Role } from '../../src/lib/username.ts';
+import type { Role } from '../../src/domain/username.ts';
 import { emptyStats } from './sync.ts';
 
 export const json = (status: number, body: unknown) =>

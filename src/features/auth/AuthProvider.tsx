@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '../../lib/supabase';
-import { usernameToEmail, type Role } from '../../lib/username';
+import { usernameToEmail, type Role } from '../../domain/username';
 
 export interface Profile {
   id: string;

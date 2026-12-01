@@ -380,7 +380,23 @@ Kartu Pelanggan (cari cepat), Tugas Hari Ini (follow up jatuh tempo, ulang tahun
 
 Gabung pelanggan manual + batalkan (FR-M3 terpenuhi; kandidat ganda di Kualitas Data), ekspor CSV khusus admin yang tercatat, halaman Audit Log (aktivitas + error aplikasi), PWA (bisa dipasang, halaman offline, tata letak HP), perintah cepat Ctrl + K, bantuan per halaman dan panduan awal, pencatatan error browser + cek kesehatan harian via GitHub Actions (email bila bermasalah), CI GitHub, tipe database otomatis, dan staging (proyek Supabase kedua, dijalankan lokal; `docs/staging.md`). Kelompok D (membership, affiliate, laporan bulanan, target BA) menunggu keputusan pemilik produk.
 
-## 13. Panduan untuk Claude Code
+## 12d. Sprint 4 (Des 2026): fokus Jubelio POS
+
+Keputusan pemilik produk (1 Des 2026): tampilkan data toko (Jubelio POS) saja, online disembunyikan tetapi datanya tetap disimpan; follow up H+7 setelah **setiap** pembelian; ekspor penjualan ke Excel dengan periode harian/mingguan/bulanan/tahunan/bebas, **khusus admin**; tampilkan "pelanggan baru yang kembali"; tampilan dipadatkan di desktop, tablet, dan HP. Tidak dibuat karena sudah ada di Jubelio: pengingat produk habis dan rekap kasir harian. Target BA belum ada. Syarat kelengkapan data untuk membership dikerjakan bersama aturan membership nanti. Temuan: jumlah barang POS selama ini terbaca 0 (Jubelio mengirim `qty_in_base`), sudah diperbaiki.
+
+## 12e. Peran pengguna (Des 2026)
+
+Keputusan pemilik produk (1 Des 2026): empat peran **BA, Supervisor, Admin, Super Admin**, ditambah Developer sebagai peran teknis (baca saja, nomor HP disamarkan). Setiap peran mendapat semua hak peran di bawahnya. BA: pelanggan dan tugas sendiri, follow up, LineVu, kinerja sendiri, tanpa menu Penjualan. Supervisor: semua BA, gabung pelanggan, Kualitas Data, Penjualan tanpa unduh (satu toko). Admin: ekspor, template, aturan, sync, Audit Log, Penyimpanan. Super Admin: akun dan peran, tautan BA, hapus permanen. Akun Admin lama menjadi Super Admin. Fitur tampil sesuai peran, dan database menegakkan aturan yang sama (bagian §3 diperbarui oleh ini).
+
+## 12f. Sprint 5 (Des 2026)
+
+Keputusan pemilik produk: kampanye WhatsApp massal **tidak** dibuat (risiko nomor diblokir); follow up tetap satu per satu, personal, ke pelanggan yang pernah belanja, dan yang menolak ditandai jangan dihubungi. Dikerjakan: ajakan cek kulit ulang dari cek kulit terakhir, cara pakai produk di pesan, aktivitas follow up per BA untuk supervisor, formulir data pelanggan lewat QR (pelanggan mengisi sendiri; Jubelio tetap sumber utama; persetujuan WhatsApp dicatat untuk UU PDP), dan "data member lengkap" (HP valid, tanggal lahir, jenis kelamin) sebagai persiapan syarat membership. Rilis ke production menunggu versi final.
+
+## 12g. Follow up otomatis (Des 2026)
+
+Keputusan pemilik produk: setiap penjualan (invoice) baru di toko otomatis masuk ke Follow Up (H+7, sesuai aturan yang ditandai otomatis), ditugaskan ke BA yang melayani, dengan pesan siap kirim; pengiriman tetap manual lewat WhatsApp di perangkat BA. Follow up juga tetap bisa ditambahkan secara manual dari halaman Follow Up, profil pelanggan, atau Tugas Hari Ini.
+
+## 13. Panduan pengembangan
 
 **Struktur repo yang disarankan**
 
@@ -410,4 +426,4 @@ PRD.md
 6. Konstanta koordinat PDF hanya di `src/pdf/template.ts`.
 7. Setiap fitur disertai kriteria penerimaan yang diuji (unit/E2E) sebelum dianggap selesai.
 8. Hemat kredit Netlify: production branch Netlify = `production` (push ke `main` tidak men-deploy); rilis dengan `npm run deploy:prod` (Netlify CLI + token akun kantor; plan Free memblokir build dari push non-anggota) ≤ 2×/minggu; uji lewat `npm run dev:cloud` atau Deploy Preview.
-9. Claude Code tidak melakukan `git commit`/`push`; pemilik produk yang mendorong ke GitHub.
+9. Asisten pengembangan tidak melakukan `git commit`/`push`; pemilik produk yang mendorong ke GitHub.

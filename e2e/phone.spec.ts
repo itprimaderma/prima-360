@@ -1,7 +1,7 @@
 // E17: at phone width (390px) no page may scroll sideways. On failure the widest elements are listed.
 import { test, expect } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
-import { usernameToEmail } from '../src/lib/username';
+import { usernameToEmail } from '../src/domain/username';
 
 const URL_ = process.env.E2E_SUPABASE_URL, SERVICE = process.env.E2E_SERVICE_KEY;
 test.skip(!URL_, 'run through npm run test:e2e (local Supabase)');
@@ -13,7 +13,7 @@ test.beforeAll(async () => {
   const { data, error } = await svc.auth.admin.createUser({ email: usernameToEmail(username), password: PW, email_confirm: true });
   if (error) throw error;
   userId = data.user.id;
-  await svc.from('profiles').insert({ id: userId, username, role: 'admin', full_name: 'Admin HP' });
+  await svc.from('profiles').insert({ id: userId, username, role: 'super_admin', full_name: 'Admin HP' });
 });
 test.afterAll(async () => { if (userId) await svc.auth.admin.deleteUser(userId); });
 
@@ -27,7 +27,7 @@ test('no sideways scrolling on phones', async ({ page }) => {
   await expect(page.getByRole('heading', { name: /Halo, Admin HP/ })).toBeVisible({ timeout: 20_000 });
   const { data } = await svc.from('orders').select('customer_id').eq('channel', 'pos').not('customer_id', 'is', null).order('ordered_at', { ascending: false }).limit(1).single();
   const paths = ['/', '/tugas', '/pelanggan', `/pelanggan/${data!.customer_id}`, '/followup', '/template', '/aturan', '/sinkronisasi',
-    '/pengguna', '/penyimpanan', '/review', '/unggah-linevu', '/kualitas-data', '/audit'];
+    '/pengguna', '/penyimpanan', '/review', '/unggah-linevu', '/kualitas-data', '/audit', '/penjualan', '/isian-qr', '/produk', '/aktivitas-followup'];
   const problems: string[] = [];
   for (const path of paths) {
     await page.goto(path);

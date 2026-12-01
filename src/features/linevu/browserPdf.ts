@@ -69,7 +69,7 @@ export function imgToCanvas(img: Img): HTMLCanvasElement {
   return c;
 }
 
-// One Tesseract worker for the whole session; assets are self-hosted under /ocr (scripts/copy-ocr-assets.ts).
+// One Tesseract worker for the whole session; assets are self-hosted under /ocr (scripts/dev/copy-ocr-assets.ts).
 let ocrPromise: Promise<Ocr> | null = null;
 export function browserOcr(): Promise<Ocr> {
   ocrPromise ??= createWorker('eng', 1, {

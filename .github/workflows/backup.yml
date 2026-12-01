@@ -45,7 +45,7 @@ jobs:
           echo /usr/lib/postgresql/17/bin >> "$GITHUB_PATH"
 
       - name: Backup (database weekly, photos in the first week of the month)
-        run: npx tsx scripts/backup.ts --out backup-out --photos "${{ github.event.inputs.photos || 'auto' }}"
+        run: npx tsx scripts/ops/backup.ts --out backup-out --photos "${{ github.event.inputs.photos || 'auto' }}"
         env:
           BACKUP_DB_URL: ${{ secrets.BACKUP_DB_URL }}
           BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}

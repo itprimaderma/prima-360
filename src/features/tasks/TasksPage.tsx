@@ -1,9 +1,10 @@
 // Sprint 2 (A2, A3, B7): the BA's list for today — due follow-ups, birthdays, new members to greet, rule-based
 // follow-up suggestions, skin checks without a purchase, customers at risk. Every item: prepared follow-up or "Lewati".
+import { can } from '../../domain/permissions';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarClock, Cake, CalendarPlus, HeartHandshake, ListChecks, ScanFace, SkipForward, TrendingDown, Wand2, type LucideIcon } from 'lucide-react';
+import { CalendarClock, Cake, CalendarPlus, HeartHandshake, ListChecks, ScanFace, SkipForward, TrendingDown, Wand2, type LucideIcon, UserRoundPen } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { formatDate, formatRupiah } from '../../lib/format';
 import { Avatar, Badge, EmptyState, Notice, PageHeader, Sheet, Skeleton } from '../../components/ui';
@@ -14,17 +15,21 @@ import { latestCheck, useAnalyses } from '../customers/data';
 import { badMetrics } from '../customers/skin';
 import { FollowupForm, type FollowupPrefill } from '../followups/Followups';
 
-type Kind = 'birthday' | 'new_member' | 'rule' | 'opportunity' | 'at_risk';
+type Kind = 'birthday' | 'new_member' | 'rule' | 'opportunity' | 'at_risk' | 'complete_data';
 interface Base { customer_id: string; name: string; phone: string | null; do_not_contact: boolean }
 interface Tasks {
   mine: boolean; linked_salesman: boolean;
   due: { id: string; customer_id: string; name: string; planned_date: string; product: string | null; kind: string }[];
   birthdays: (Base & { birth_date: string; next_bday: string; days_until: number; turning: number })[];
   new_members: (Base & { since: string; product: string | null })[];
-  rules: (Base & { rule_id: string; rule_name: string; template_id: string | null; order_id: string; ordered_at: string; product: string | null })[];
+  rules: (Base & { rule_id: string; rule_name: string; template_id: string | null; trigger: 'purchase' | 'skin_check'; order_id: string | null;
+    analysis_id: string | null; ordered_at: string; product: string | null; usage: string | null })[];
   opportunities: (Base & { measured_at: string; analysis_id: string })[];
   at_risk: (Base & { last_at: string; spend_12m: number })[];
+  incomplete: (Base & { last_at: string | null; missing: ('phone' | 'birth_date' | 'gender')[] })[];
 }
+
+const MISSING_LABEL = { phone: 'nomor HP', birth_date: 'tanggal lahir', gender: 'jenis kelamin' } as const;
 
 const todayWib = () => new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10);
 
@@ -42,7 +47,7 @@ export function useTasks(mine: boolean) {
 export function TasksPage() {
   const { profile } = useAuth();
   const isBa = profile?.role === 'ba';
-  const canWrite = profile?.role === 'admin' || isBa;
+  const canWrite = can(profile?.role, 'serve');
   const [mine, setMine] = useState(isBa);
   const q = useTasks(mine);
   const qc = useQueryClient();
@@ -60,7 +65,7 @@ export function TasksPage() {
     onError: (e: Error) => toast(e.message, 'error'),
   });
 
-  const total = t ? t.due.length + t.birthdays.length + t.new_members.length + t.rules.length + t.opportunities.length + t.at_risk.length : 0;
+  const total = t ? t.due.length + t.birthdays.length + t.new_members.length + t.rules.length + t.opportunities.length + t.at_risk.length + t.incomplete.length : 0;
   const today = todayWib();
   const when = (d: number) => (d === 0 ? 'hari ini' : d === 1 ? 'besok' : `${d} hari lagi`);
 
@@ -69,25 +74,25 @@ export function TasksPage() {
       {c.do_not_contact ? <Badge tone="danger">Jangan dihubungi</Badge>
         : <button className="btn-primary btn-sm" onClick={() => setCompose({ customer: c, prefill })}><CalendarPlus className="size-3.5" aria-hidden />Follow up</button>}
       {dismissKey && <button className="btn-ghost btn-sm" disabled={dismiss.isPending} title="Lewati tugas ini"
-        onClick={() => dismiss.mutate({ customer_id: c.customer_id, ...dismissKey })}><SkipForward className="size-3.5" aria-hidden /><span className="sr-only sm:not-sr-only">Lewati</span></button>}
+        onClick={() => dismiss.mutate({ customer_id: c.customer_id, ...dismissKey })} aria-label="Lewati"><SkipForward className="size-3.5" aria-hidden /></button>}
     </div>
   );
   const who = (c: { customer_id: string; name: string }, sub: ReactNode) => (
     <button className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left" onClick={() => openCustomer(c.customer_id)}>
       <Avatar name={c.name} size="sm" />
-      <span className="min-w-0"><span className="block truncate font-medium text-navy-700 hover:underline">{c.name}</span><span className="block text-xs text-slate-500">{sub}</span></span>
+      <span className="min-w-0"><span className="block truncate font-medium text-navy-700 hover:underline">{c.name}</span><span className="block truncate text-xs text-slate-500">{sub}</span></span>
     </button>
   );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       <PageHeader icon={ListChecks} title="Tugas Hari Ini"
         description={t ? (total ? `${total} hal yang bisa dikerjakan hari ini.` : 'Semua beres untuk hari ini.') : 'Memuat…'}
-        actions={(
+        actions={can(profile?.role, 'team.all') && (
           <div role="group" aria-label="Cakupan" className="flex rounded-lg border border-slate-200 bg-white p-0.5">
             {([[true, 'Pelanggan saya'], [false, 'Semua pelanggan toko']] as const).map(([v, label]) => (
               <button key={label} onClick={() => setMine(v)} aria-pressed={mine === v}
-                className={`min-h-9 cursor-pointer rounded-md px-3 text-sm font-medium transition-colors ${mine === v ? 'bg-navy-600 text-white' : 'text-slate-600 hover:bg-slate-100'}`}>{label}</button>
+                className={`min-h-8 cursor-pointer rounded-md px-2.5 text-xs font-medium transition-colors pointer-coarse:min-h-10 sm:text-sm ${mine === v ? 'bg-navy-600 text-white' : 'text-slate-600 hover:bg-slate-100'}`}>{label}</button>
             ))}
           </div>
         )} />
@@ -99,7 +104,7 @@ export function TasksPage() {
       {t && total === 0 && <EmptyState icon={ListChecks} title="Tidak ada tugas" description="Follow up, ulang tahun, member baru, dan saran lain akan muncul di sini." />}
 
       {t && (
-        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+        <div className="columns-1 gap-3 lg:columns-2 2xl:columns-3 [&>*]:mb-3 [&>*]:break-inside-avoid">
           <TaskGroup icon={CalendarClock} title="Follow up jatuh tempo" items={t.due} render={(f) => (
             <>
               {who(f, <><span className={f.planned_date < today ? 'font-medium text-red-700' : ''}>{f.planned_date < today ? 'Terlambat · ' : ''}{formatDate(f.planned_date)}</span>{f.product ? ` · ${f.product}` : ''}</>)}
@@ -122,11 +127,11 @@ export function TasksPage() {
           <TaskGroup icon={Wand2} title="Saran follow up otomatis" items={t.rules}
             hint={<Link to="/aturan" className="text-navy-600 hover:underline">atur</Link>} render={(r) => (
               <>
-                {who(r, <>{r.rule_name} · belanja {formatDate(r.ordered_at)}{r.product ? ` · ${r.product}` : ''}</>)}
-                {actions(r, { kind: 'rule', templateId: r.template_id, productName: r.product, ruleId: r.rule_id, sourceOrderId: r.order_id },
-                  { kind: 'rule', ref: `${r.rule_id}:${r.order_id}` })}
+                {who(r, <>{r.rule_name} · {r.trigger === 'skin_check' ? 'cek kulit' : 'belanja'} {formatDate(r.ordered_at)}{r.product ? ` · ${r.product}` : ''}</>)}
+                {actions(r, { kind: 'rule', templateId: r.template_id, productName: r.product, ruleId: r.rule_id, sourceOrderId: r.order_id,
+                  sourceAnalysisId: r.analysis_id, usage: r.usage }, { kind: 'rule', ref: `${r.rule_id}:${r.order_id ?? r.analysis_id}` })}
               </>
-            )} keyOf={(r) => `${r.rule_id}:${r.order_id}`} />
+            )} keyOf={(r) => `${r.rule_id}:${r.order_id ?? r.analysis_id}`} />
           <TaskGroup icon={ScanFace} title="Cek kulit, belum belanja" items={t.opportunities} render={(o) => (
             <>
               {who(o, <>Cek kulit {formatDate(o.measured_at)}, belum ada order sejak itu</>)}
@@ -139,6 +144,13 @@ export function TasksPage() {
               {actions(r, { kind: 'at_risk', templateName: 'Ajakan cek kulit ulang' }, { kind: 'at_risk', ref: today.slice(0, 7) })}
             </>
           )} keyOf={(r) => r.customer_id} />
+          <TaskGroup icon={UserRoundPen} title="Lengkapi data member" items={t.incomplete}
+            empty="Data member sudah lengkap (HP, tanggal lahir, jenis kelamin)." render={(c) => (
+            <>
+              {who(c, <>Belum ada {c.missing.map((m) => MISSING_LABEL[m]).join(', ')}{c.last_at ? ` · belanja ${formatDate(c.last_at)}` : ''}</>)}
+              {actions(c, { kind: 'complete_data', templateName: 'Lengkapi data member' }, { kind: 'complete_data', ref: today.slice(0, 7) })}
+            </>
+          )} keyOf={(c) => c.customer_id} />
         </div>
       )}
 
@@ -150,18 +162,27 @@ export function TasksPage() {
 function TaskGroup<T>({ icon: I, title, items, render, keyOf, empty, hint }: {
   icon: LucideIcon; title: string; items: T[]; render: (x: T) => ReactNode; keyOf: (x: T) => string; empty?: string; hint?: ReactNode;
 }) {
+  if (items.length === 0) {
+    return (
+      <section className="flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm">
+        <I className="size-4 shrink-0 text-slate-400" aria-hidden />
+        <h2 className="font-medium text-slate-700">{title}</h2>
+        <Badge>0</Badge>
+        <span className="min-w-0 flex-1 truncate text-xs text-slate-500" title={empty}>{empty ?? 'Tidak ada.'}</span>
+        {hint && <span className="shrink-0 text-xs">{hint}</span>}
+      </section>
+    );
+  }
   return (
-    <section className="card space-y-3">
-      <h2 className="flex items-center gap-2 font-semibold">
+    <section className="card space-y-1.5">
+      <h2 className="flex items-center gap-2 text-sm font-semibold">
         <I className="size-4 text-slate-400" aria-hidden />{title}
-        <Badge tone={items.length ? 'brand' : 'neutral'}>{items.length}</Badge>
-        {hint && <span className="ml-auto text-sm font-normal">{hint}</span>}
+        <Badge tone="brand">{items.length}</Badge>
+        {hint && <span className="ml-auto text-xs font-normal">{hint}</span>}
       </h2>
-      {items.length === 0 ? <p className="text-sm text-slate-500">{empty ?? 'Tidak ada.'}</p> : (
-        <ul className="divide-y divide-slate-100">
-          {items.map((x) => <li key={keyOf(x)} className="flex items-center gap-3 py-2.5">{render(x)}</li>)}
-        </ul>
-      )}
+      <ul className="divide-y divide-slate-100">
+        {items.map((x) => <li key={keyOf(x)} className="flex items-center gap-3 py-2">{render(x)}</li>)}
+      </ul>
     </section>
   );
 }

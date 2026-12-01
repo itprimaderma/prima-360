@@ -1,19 +1,20 @@
-// FR-C1/C2 + Sprint 1: customer list, store customers first (segment tabs), members, BA filter. State lives in the URL.
+// FR-C1/C2 + Sprint 1/4: store customers (Jubelio POS focus: online-only buyers are not shown), members, BA filter.
+// State lives in the URL.
+import { can } from '../../domain/permissions';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { ChevronLeft, ChevronRight, Download, Search, SlidersHorizontal, Store, Users, X } from 'lucide-react';
+import { BadgeCheck, ChevronLeft, ChevronRight, Download, Search, SlidersHorizontal, Store, Users, X } from 'lucide-react';
 import { downloadText, toCsv } from '../../lib/csv';
 import { useToast } from '../../components/toast';
 import { supabase } from '../../lib/supabase';
 import { formatDate, formatNumber, formatRupiah } from '../../lib/format';
-import { CHANNEL_LABEL } from '../../lib/labels';
-import { SKIN_TYPE_LABEL } from '../../lib/skin-labels';
-import type { Channel } from '../../lib/jubelio-map';
+import { SKIN_TYPE_LABEL } from '../../domain/skin-labels';
+import type { Channel } from '../../domain/jubelio-map';
 import type { SkinType } from '../../pdf/types';
-import { Badge, DataTable, EmptyState, Notice, PageHeader, Skeleton, Tabs, td, th } from '../../components/ui';
+import { Badge, DataTable, EmptyState, Notice, PageHeader, Skeleton, td, th } from '../../components/ui';
 import { useAuth } from '../auth/AuthProvider';
-import { RFM, type RfmSegment } from '../../lib/recommend';
+import { RFM, type RfmSegment } from '../../domain/recommend';
 
 const PAGE = 50;
 
@@ -21,7 +22,7 @@ interface Row {
   id: string; display_name: string; phone: string | null; phone_status: string; has_jubelio: boolean; has_linevu: boolean;
   order_count: number; total_spend: number; last_order_at: string | null; channels: Channel[]; last_skin_at: string | null;
   skin_type: SkinType | null; next_followup: string | null; followup_overdue: boolean | null; do_not_contact: boolean;
-  is_store: boolean; member_since: string | null; last_salesman: string | null; rfm_segment: RfmSegment | null; total_count: number;
+  is_store: boolean; member_since: string | null; last_salesman: string | null; rfm_segment: RfmSegment | null; data_complete: boolean; total_count: number;
 }
 
 export function SourceBadges({ jubelio, linevu }: { jubelio: boolean; linevu: boolean }) {
@@ -45,14 +46,11 @@ export function useSalesmen() {
   });
 }
 
-const SEGMENTS = [['store', 'Pelanggan Toko', Store], ['marketplace', 'Marketplace', Users], ['all', 'Semua', Users]] as const;
-type Segment = (typeof SEGMENTS)[number][0];
-
 export function CustomersPage() {
   const [params, setParams] = useSearchParams();
   const get = (k: string) => params.get(k) ?? '';
   const page = Math.max(0, Number(params.get('hal') ?? 1) - 1);
-  const segment = (['store', 'marketplace', 'all'].includes(get('segmen')) ? get('segmen') : 'store') as Segment;
+  const segment = 'store'; // Sprint 4: POS focus (marketplace segments hidden; data kept)
   const set = (patch: Record<string, string>) => {
     const next = new URLSearchParams(params);
     for (const [k, v] of Object.entries(patch)) v ? next.set(k, v) : next.delete(k);
@@ -70,7 +68,7 @@ export function CustomersPage() {
 
   // undefined = parameter left out (its SQL default is null)
   const filters = {
-    p_q: get('q') || undefined, p_segment: segment, p_source: get('sumber') || undefined, p_channel: get('channel') || undefined,
+    p_q: get('q') || undefined, p_segment: segment, p_source: get('sumber') || undefined,
     p_has_skin: get('kulit') === 'ya' ? true : get('kulit') === 'tidak' ? false : undefined,
     p_skin_type: get('tipe') || undefined,
     p_min_spend: get('min') ? Number(get('min')) : undefined, p_max_spend: get('max') ? Number(get('max')) : undefined,
@@ -78,6 +76,7 @@ export function CustomersPage() {
     p_member: get('member') === 'ya' ? true : get('member') === 'tidak' ? false : undefined,
     p_salesman: get('ba') ? Number(get('ba')) : undefined,
     p_rfm: get('segmen_rfm') || undefined,
+    p_complete: get('data') === 'lengkap' ? true : get('data') === 'belum' ? false : undefined,
     p_sort: get('urut') || 'last_order', p_limit: PAGE, p_offset: page * PAGE,
   };
   const list = useQuery({
@@ -91,7 +90,7 @@ export function CustomersPage() {
   });
   const total = list.data?.[0]?.total_count ?? 0;
   const pages = Math.max(1, Math.ceil(total / PAGE));
-  const filterKeys = ['sumber', 'channel', 'kulit', 'tipe', 'min', 'max', 'dari', 'sampai', 'member', 'ba', 'segmen_rfm'];
+  const filterKeys = ['data', 'sumber', 'kulit', 'tipe', 'min', 'max', 'dari', 'sampai', 'member', 'ba', 'segmen_rfm'];
   const activeFilters = filterKeys.filter((k) => params.get(k)).length;
   const [showFilters, setShowFilters] = useState(activeFilters > 0);
   const toast = useToast();
@@ -117,13 +116,12 @@ export function CustomersPage() {
         { header: 'Total belanja (Rp)', value: (r) => r.total_spend },
         { header: 'Transaksi terakhir', value: (r) => r.last_order_at?.slice(0, 10) },
         { header: 'BA terakhir', value: (r) => r.last_salesman },
-        { header: 'Channel', value: (r) => r.channels.map((c) => CHANNEL_LABEL[c]).join(', ') },
         { header: 'Cek kulit terakhir', value: (r) => r.last_skin_at },
         { header: 'Tipe kulit', value: (r) => (r.skin_type ? SKIN_TYPE_LABEL[r.skin_type] : '') },
         { header: 'Jangan dihubungi', value: (r) => (r.do_not_contact ? 'ya' : '') },
       ]);
       await supabase.rpc('log_export', { p_rows: rows.length, p_filters: Object.fromEntries(params.entries()) });
-      downloadText(`pelanggan-${segment}-${new Date().toISOString().slice(0, 10)}.csv`, csv);
+      downloadText(`pelanggan-toko-${new Date().toISOString().slice(0, 10)}.csv`, csv);
       toast(`${formatNumber(rows.length)} pelanggan diekspor`);
     } catch (e) {
       toast(e instanceof Error ? e.message : String(e), 'error');
@@ -142,16 +140,14 @@ export function CustomersPage() {
   );
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <PageHeader icon={Users} title="Pelanggan"
-        description={<>{list.data ? `${formatNumber(total)} pelanggan` : 'Memuat…'} · belanja dihitung dari order berstatus Selesai</>}
-        actions={profile?.role === 'admin' && (
+        description={<>{list.data ? `${formatNumber(total)} pelanggan toko` : 'Memuat…'} · belanja = transaksi Jubelio POS berstatus Selesai</>}
+        actions={can(profile?.role, 'export') && (
           <button className="btn-ghost" disabled={exporting || !total} onClick={exportCsv} title="Ekspor hasil filter ini ke CSV (Excel)">
             <Download className="size-4" aria-hidden />{exporting ? 'Mengekspor…' : 'Ekspor CSV'}
           </button>
         )} />
-
-      <Tabs label="Segmen pelanggan" tabs={SEGMENTS} value={segment} onChange={(v) => set({ segmen: v === 'store' ? '' : v })} />
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-60 flex-1">
@@ -179,14 +175,14 @@ export function CustomersPage() {
       </div>
 
       {showFilters && (
-        <section className="card space-y-4" aria-label="Filter">
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <section className="card space-y-3" aria-label="Filter">
+          <div className="grid grid-cols-2 gap-x-3 gap-y-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5">
             {sel('segmen_rfm', 'Segmen', Object.entries(RFM).map(([k, v]) => [k, `${v.label} (${v.hint})`]))}
             {sel('member', 'Member', [['ya', 'Member (pernah belanja di toko)'], ['tidak', 'Belum member']])}
+            {sel('data', 'Data member', [['lengkap', 'Lengkap (HP, tgl lahir, kelamin)'], ['belum', 'Belum lengkap']])}
             {sel('ba', 'Dilayani BA', (salesmen.data ?? []).map((s) => [String(s.salesman_id), s.name]))}
             {sel('kulit', 'Analisis kulit', [['ya', 'Sudah cek kulit'], ['tidak', 'Belum cek kulit']])}
             {sel('tipe', 'Tipe kulit (terakhir)', Object.entries(SKIN_TYPE_LABEL))}
-            {sel('channel', 'Channel', Object.entries(CHANNEL_LABEL))}
             {sel('sumber', 'Sumber data', [['jubelio', 'Hanya Jubelio'], ['linevu', 'Hanya LineVu'], ['both', 'Jubelio + LineVu']])}
             <label className="block"><span className="label">Belanja minimal (Rp)</span>
               <input className="input" inputMode="numeric" value={get('min')} onChange={(e) => set({ min: e.target.value.replace(/\D/g, '') })} /></label>
@@ -207,35 +203,25 @@ export function CustomersPage() {
 
       {list.error && <Notice tone="danger">Gagal memuat: {(list.error as Error).message}</Notice>}
       {list.data?.length === 0 ? (
-        <EmptyState icon={Search} title="Tidak ada pelanggan yang cocok" description="Ubah kata kunci atau filter, atau lihat segmen lain." />
+        <EmptyState icon={Search} title="Tidak ada pelanggan yang cocok" description="Ubah kata kunci atau filter." />
       ) : (
         <>
-        {/* phones: one card per customer (the table needs ~900px) */}
+        {/* phones: one card per customer */}
         <ul className={`divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white sm:hidden ${list.isFetching ? 'opacity-70' : ''}`}>
-          {list.isLoading && Array.from({ length: 6 }, (_, i) => <li key={i} className="p-4"><Skeleton className="h-10 w-full" /></li>)}
+          {list.isLoading && Array.from({ length: 6 }, (_, i) => <li key={i} className="p-3.5"><Skeleton className="h-10 w-full" /></li>)}
           {list.data?.map((c) => (
             <li key={c.id}>
-              <Link to={`/pelanggan/${c.id}`} className="block space-y-1.5 p-4 active:bg-slate-50">
-                <div className="flex items-start justify-between gap-3">
-                  <span className="min-w-0">
-                    <span className="block font-medium text-navy-600">{c.display_name}</span>
-                    <span className="block text-xs text-slate-500 tabular-nums">{c.phone ?? (c.phone_status === 'masked' ? 'HP tersamar' : 'Tanpa HP')}</span>
+              <Link to={`/pelanggan/${c.id}`} className="flex items-start justify-between gap-3 p-3.5 active:bg-slate-50">
+                <span className="min-w-0">
+                  <span className="flex items-center gap-1 font-medium text-navy-600"><span className="truncate">{c.display_name}</span><Member c={c} /></span>
+                  <span className="block text-xs text-slate-500">
+                    {c.last_order_at ? `Terakhir ${formatDate(c.last_order_at)}` : (c.phone ?? 'Tanpa HP')}{c.last_salesman ? ` · ${c.last_salesman}` : ''}
                   </span>
-                  <span className="shrink-0 text-right">
-                    <span className="block text-sm font-medium whitespace-nowrap tabular-nums">{formatRupiah(c.total_spend)}</span>
-                    <span className="block text-xs text-slate-500">{formatNumber(c.order_count)} order</span>
-                  </span>
-                </div>
-                <div className="flex flex-wrap items-center gap-1">
-                  {c.member_since && <Badge tone="brand">Member</Badge>}
-                  {c.rfm_segment && <Badge tone={RFM[c.rfm_segment].tone}>{RFM[c.rfm_segment].label}</Badge>}
-                  {c.has_linevu && <Badge tone="violet">LineVu</Badge>}
-                  {c.do_not_contact && <Badge tone="danger">Jangan dihubungi</Badge>}
-                  {c.followup_overdue && <Badge tone="danger">Follow up terlambat</Badge>}
-                </div>
-                <div className="text-xs text-slate-500">
-                  Terakhir {formatDate(c.last_order_at)}{c.last_salesman ? ` · BA ${c.last_salesman}` : ''}{c.last_skin_at ? ` · cek kulit ${formatDate(c.last_skin_at)}` : ''}
-                </div>
+                </span>
+                <span className="flex shrink-0 flex-col items-end gap-1">
+                  <span className="text-sm font-medium whitespace-nowrap tabular-nums">{formatRupiah(c.total_spend)}</span>
+                  <Segment c={c} />
+                </span>
               </Link>
             </li>
           ))}
@@ -243,40 +229,27 @@ export function CustomersPage() {
         <DataTable className={`hidden sm:block ${list.isFetching ? 'opacity-70' : ''}`}>
           <thead>
             <tr>
-              <th className={th}>Pelanggan</th><th className={th}>Status</th>
-              <th className={`${th} text-right`}>Order</th><th className={`${th} text-right`}>Total belanja</th>
-              <th className={th}>Transaksi terakhir</th><th className={th}>Cek kulit</th><th className={th}>Follow up</th>
+              <th className={th}>Pelanggan</th><th className={th}>Segmen</th>
+              <th className={`${th} text-right`}>Order</th><th className={`${th} text-right whitespace-nowrap`}>Total belanja</th>
+              <th className={`${th} whitespace-nowrap`}>Transaksi terakhir</th>
             </tr>
           </thead>
           <tbody>
             {list.isLoading && Array.from({ length: 6 }, (_, i) => (
-              <tr key={i}><td className={td} colSpan={7}><Skeleton className="h-5 w-full" /></td></tr>
+              <tr key={i}><td className={td} colSpan={5}><Skeleton className="h-5 w-full" /></td></tr>
             ))}
             {list.data?.map((c) => (
               <tr key={c.id} className="hover:bg-slate-50/70">
                 <td className={td}>
-                  <Link to={`/pelanggan/${c.id}`} className="font-medium text-navy-600 hover:underline">{c.display_name}</Link>
+                  <span className="flex items-center gap-1"><Link to={`/pelanggan/${c.id}`} className="font-medium text-navy-600 hover:underline">{c.display_name}</Link><Member c={c} /></span>
                   <div className="text-xs text-slate-500 tabular-nums">{c.phone ?? (c.phone_status === 'masked' ? 'HP tersamar' : 'Tanpa HP')}</div>
                 </td>
-                <td className={td}>
-                  <div className="flex flex-wrap gap-1">
-                    {c.member_since && <Badge tone="brand" title={`Member sejak ${formatDate(c.member_since)}`}>Member</Badge>}
-                    {c.rfm_segment && <Badge tone={RFM[c.rfm_segment].tone} title={RFM[c.rfm_segment].hint}>{RFM[c.rfm_segment].label}</Badge>}
-                    {c.has_linevu && <Badge tone="violet">LineVu</Badge>}
-                    {c.do_not_contact && <Badge tone="danger">Jangan dihubungi</Badge>}
-                  </div>
-                </td>
+                <td className={td}><Segment c={c} /></td>
                 <td className={`${td} text-right tabular-nums`}>{formatNumber(c.order_count)}</td>
                 <td className={`${td} text-right whitespace-nowrap tabular-nums`}>{formatRupiah(c.total_spend)}</td>
                 <td className={`${td} whitespace-nowrap`}>
                   {formatDate(c.last_order_at)}
-                  <div className="text-xs text-slate-500">{c.last_salesman ? `BA ${c.last_salesman}` : c.channels.map((x) => CHANNEL_LABEL[x]).join(', ')}</div>
-                </td>
-                <td className={`${td} whitespace-nowrap`}>
-                  {c.last_skin_at ? <>{formatDate(c.last_skin_at)}{c.skin_type && <div className="text-xs text-slate-500">{SKIN_TYPE_LABEL[c.skin_type]}</div>}</> : <span className="text-slate-400">—</span>}
-                </td>
-                <td className={`${td} whitespace-nowrap`}>
-                  {c.next_followup ? <Badge tone={c.followup_overdue ? 'danger' : 'neutral'}>{c.followup_overdue ? 'Terlambat · ' : ''}{formatDate(c.next_followup)}</Badge> : <span className="text-slate-400">—</span>}
+                  {c.last_salesman && <div className="text-xs text-slate-500">{c.last_salesman}</div>}
                 </td>
               </tr>
             ))}
@@ -294,4 +267,16 @@ export function CustomersPage() {
       )}
     </div>
   );
+}
+
+/** Member = a check mark next to the name (instead of another badge). */
+function Member({ c }: { c: Row }) {
+  if (!c.member_since) return null;
+  return <BadgeCheck className="size-4 shrink-0 text-brand-700" aria-label={`Member sejak ${formatDate(c.member_since)}`}><title>{`Member sejak ${formatDate(c.member_since)}`}</title></BadgeCheck>;
+}
+
+/** One status per customer: "do not contact" wins over the RFM segment. */
+function Segment({ c }: { c: Row }) {
+  if (c.do_not_contact) return <Badge tone="danger">Jangan dihubungi</Badge>;
+  return c.rfm_segment ? <Badge tone={RFM[c.rfm_segment].tone} title={RFM[c.rfm_segment].hint}>{RFM[c.rfm_segment].label}</Badge> : <span className="text-slate-500">—</span>;
 }

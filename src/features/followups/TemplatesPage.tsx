@@ -1,4 +1,5 @@
 // FR-F2 / FR-X2: WhatsApp message templates, managed by the admin; everyone else can read them.
+import { can } from '../../domain/permissions';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { MessageSquareText, Pencil, Plus } from 'lucide-react';
@@ -15,24 +16,24 @@ const SAMPLE = {
 
 export function TemplatesPage() {
   const { profile } = useAuth();
-  const isAdmin = profile?.role === 'admin';
+  const isAdmin = can(profile?.role, 'settings.edit');
   const templates = useTemplates();
   const [editing, setEditing] = useState<string | 'new' | null>(null);
 
   return (
-    <div className="max-w-4xl space-y-5">
+    <div className="space-y-4">
       <PageHeader icon={MessageSquareText} title="Template WA"
         description={<>Variabel yang diisi otomatis: {TEMPLATE_VARS.map(([v, d]) => <span key={v} className="mr-2 inline-block whitespace-nowrap"><code className="rounded bg-slate-100 px-1 text-slate-700">{v}</code> {d}</span>)}</>}
         actions={isAdmin && editing !== 'new' && <button className="btn-primary" onClick={() => setEditing('new')}><Plus className="size-4" aria-hidden />Template baru</button>} />
       {editing === 'new' && <Editor onDone={() => setEditing(null)} />}
       {templates.isLoading && <Spinner />}
-      <ul className="space-y-3">
+      <ul className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2 2xl:grid-cols-3">
         {templates.data?.map((t) => editing === t.id
-          ? <li key={t.id}><Editor template={t} onDone={() => setEditing(null)} /></li>
+          ? <li key={t.id} className="lg:col-span-2 2xl:col-span-3"><Editor template={t} onDone={() => setEditing(null)} /></li>
           : (
             <li key={t.id} className={`card space-y-2 ${t.is_active ? '' : 'opacity-60'}`}>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="flex items-center gap-2 font-semibold">{t.name}{!t.is_active && <Badge>Nonaktif</Badge>}</h2>
+                <h2 className="flex items-center gap-2 text-sm font-semibold">{t.name}{!t.is_active && <Badge>Nonaktif</Badge>}</h2>
                 {isAdmin && <button className="btn-ghost btn-sm" onClick={() => setEditing(t.id)}><Pencil className="size-3.5" aria-hidden />Ubah</button>}
               </div>
               <p className="text-sm whitespace-pre-wrap text-slate-700">{t.body}</p>

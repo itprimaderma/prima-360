@@ -1,4 +1,5 @@
 // FR-X1: run history, duration, statistics, errors and the "Sync Sekarang" button (FR-S2).
+import { can } from '../../domain/permissions';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Clock, Hand, Loader2, RefreshCw } from 'lucide-react';
@@ -41,7 +42,7 @@ function summary(r: SyncRun): string {
 
 export function SyncPage() {
   const { profile } = useAuth();
-  const canRun = profile?.role === 'admin' || profile?.role === 'ba';
+  const canRun = can(profile?.role, 'sync.run');
   const runs = useSyncRuns();
   const qc = useQueryClient();
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
@@ -54,7 +55,7 @@ export function SyncPage() {
   });
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <PageHeader icon={RefreshCw} title="Sinkronisasi Jubelio"
         description="Lengkap setiap hari pukul 02.00 WIB; ringan setiap jam pukul 09.00–18.00 WIB (order yang berubah dan pelanggan baru dari kasir)."
         actions={canRun && (
@@ -76,7 +77,7 @@ export function SyncPage() {
               {runs.data?.map((r) => (
                 <tr key={r.id} className="align-top hover:bg-slate-50/60">
                   <td className={`${td} whitespace-nowrap`}>{formatDateTime(r.started_at)}</td>
-                  <td className={td}>
+                  <td className={`${td} whitespace-nowrap`}>
                     <span className="inline-flex items-center gap-1.5 text-slate-600">
                       {r.trigger === 'manual' ? <Hand className="size-4" aria-hidden /> : <Clock className="size-4" aria-hidden />}
                       {r.trigger === 'manual' ? 'Manual' : r.trigger === 'hourly' ? 'Per jam' : 'Terjadwal'}
@@ -85,8 +86,8 @@ export function SyncPage() {
                   <td className={td}><Badge tone={STATUS[r.status].tone}>{STATUS[r.status].label}</Badge></td>
                   <td className={`${td} whitespace-nowrap tabular-nums`}>{formatDuration(r.started_at, r.finished_at ?? (isActive(r) ? null : r.heartbeat_at))}</td>
                   <td className={td}>
-                    <div className="text-slate-700">{summary(r)}</div>
-                    {r.error_text && <div className="mt-1 text-red-700">{r.error_text}</div>}
+                    {(!r.error_text || summary(r) !== '—') && <div className="text-slate-700">{summary(r)}</div>}
+                    {r.error_text && <div className="text-red-700">{r.error_text}</div>}
                     {!r.error_text && !!r.stats.errors?.length && (
                       <details className="mt-1 text-slate-600"><summary className="cursor-pointer">Detail peringatan ({r.stats.errors.length})</summary>
                         <ul className="list-disc pl-5">{r.stats.errors.map((e, i) => <li key={i}>{e}</li>)}</ul>

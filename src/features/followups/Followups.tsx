@@ -1,16 +1,18 @@
 // §6.8 building blocks: create a follow-up (FR-F1/F2), open WhatsApp with the prepared text (FR-F3),
 // move it through planned → sent → replied → bought / cancelled (FR-F4), never for "jangan dihubungi" (FR-F6).
+import { can } from '../../domain/permissions';
+import type { Role } from '../../domain/username';
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { supabase } from '../../lib/supabase';
 import type { TablesUpdate } from '../../lib/database.types';
 import { formatDate, formatDateTime } from '../../lib/format';
-import { FOLLOWUP_STATUS_LABEL } from '../../lib/labels';
+import { FOLLOWUP_STATUS_LABEL } from '../../domain/labels';
 import { useAuth } from '../auth/AuthProvider';
 import { useToast } from '../../components/toast';
 import { Badge } from '../../components/ui';
-import { recommendProducts, type LatestCheck } from '../../lib/recommend';
+import { recommendProducts, type LatestCheck } from '../../domain/recommend';
 import { useProductRules } from '../customers/data';
 import { renderTemplate, waLink, type LastCheck } from './message';
 
@@ -18,12 +20,14 @@ export interface Followup {
   id: string; customer_id: string; planned_date: string; status: 'planned' | 'sent' | 'replied' | 'bought' | 'cancelled';
   product_text: string | null; message_text: string | null; note: string | null; outcome_note: string | null;
   sent_at: string | null; replied_at: string | null; closed_at: string | null; created_by: string | null; updated_by: string | null;
+  /** automatic follow-ups (created_by null) belong to the BA who made the sale */
+  assigned_to: string | null;
   kind: FollowupKind; products: { name: string } | null;
 }
-export type FollowupKind = 'manual' | 'birthday' | 'new_member' | 'rule' | 'opportunity' | 'at_risk';
-export const FOLLOWUP_COLUMNS = 'id, customer_id, planned_date, status, product_text, message_text, note, outcome_note, sent_at, replied_at, closed_at, created_by, updated_by, kind, products(name)';
+export type FollowupKind = 'manual' | 'birthday' | 'new_member' | 'rule' | 'opportunity' | 'at_risk' | 'complete_data';
+export const FOLLOWUP_COLUMNS = 'id, customer_id, planned_date, status, product_text, message_text, note, outcome_note, sent_at, replied_at, closed_at, created_by, updated_by, assigned_to, kind, products(name)';
 export const KIND_LABEL: Record<FollowupKind, string> = {
-  manual: 'Manual', birthday: 'Ulang tahun', new_member: 'Member baru', rule: 'Aturan otomatis', opportunity: 'Peluang', at_risk: 'Perlu perhatian',
+  manual: 'Manual', birthday: 'Ulang tahun', new_member: 'Member baru', rule: 'Aturan otomatis', opportunity: 'Peluang', at_risk: 'Perlu perhatian', complete_data: 'Lengkapi data',
 };
 
 /** Sprint 2 (B8): the first purchase within 14 days after a follow-up was sent. */
@@ -64,7 +68,7 @@ export function useStaffNames() {
   });
 }
 
-const canWrite = (role?: string) => role === 'admin' || role === 'ba';
+const canWrite = (role?: Role) => can(role, 'serve');
 const STATUS_CLS: Record<Followup['status'], string> = {
   planned: 'bg-slate-100 text-slate-700', sent: 'bg-sky-100 text-sky-800', replied: 'bg-violet-100 text-violet-800',
   bought: 'bg-emerald-100 text-emerald-800', cancelled: 'bg-slate-100 text-slate-500',
@@ -98,7 +102,7 @@ export function FollowupCard({ f, customer, showCustomer, today, attribution }: 
       if (error) throw error;
     },
     onSuccess: (_d, patch) => {
-      qc.invalidateQueries({ queryKey: ['followups'] }); qc.invalidateQueries({ queryKey: ['dashboard'] }); qc.invalidateQueries({ queryKey: ['nav_counts'] });
+      qc.invalidateQueries({ queryKey: ['followups'] }); qc.invalidateQueries({ queryKey: ['dashboard'] }); qc.invalidateQueries({ queryKey: ['nav_counts'] }); qc.invalidateQueries({ queryKey: ['notifications'] });
       toast(patch.status ? `Status: ${FOLLOWUP_STATUS_LABEL[patch.status]}` : 'Catatan disimpan');
     },
     onError: (e: Error) => toast(e.message, 'error'),
@@ -118,7 +122,7 @@ export function FollowupCard({ f, customer, showCustomer, today, attribution }: 
             {' · '}{f.products?.name ?? f.product_text ?? 'Tanpa produk'}
           </div>
           <div className="text-xs text-slate-500">
-            Dibuat oleh {who(f.created_by)}
+            {f.created_by ? <>Dibuat oleh {who(f.created_by)}</> : <>Otomatis dari penjualan{f.assigned_to ? ` · untuk ${who(f.assigned_to)}` : ''}</>}
             {f.sent_at && ` · terkirim ${formatDateTime(f.sent_at)}`}
             {f.replied_at && ` · dibalas ${formatDateTime(f.replied_at)}`}
             {f.closed_at && ` · selesai ${formatDateTime(f.closed_at)} oleh ${who(f.updated_by)}`}
@@ -169,13 +173,13 @@ export function FollowupCard({ f, customer, showCustomer, today, attribution }: 
   );
 }
 
-interface Product { id: string; sku: string | null; name: string }
+interface Product { id: string; sku: string | null; name: string; usage_note: string | null }
 function useProducts() {
   return useQuery({
     queryKey: ['products'],
     staleTime: 10 * 60_000,
     queryFn: async () => {
-      const { data, error } = await supabase.from('products').select('id, sku, name').eq('is_active', true).order('name');
+      const { data, error } = await supabase.from('products').select('id, sku, name, usage_note').eq('is_active', true).order('name');
       if (error) throw error;
       return data as Product[];
     },
@@ -190,16 +194,34 @@ export interface FollowupPrefill {
   productName?: string | null;
   ruleId?: string | null;
   sourceOrderId?: string | null;
+  sourceAnalysisId?: string | null;
+  /** how-to-use notes of the purchased products ({cara_pakai}) */
+  usage?: string | null;
   note?: string;
 }
 
-export function FollowupForm({ customer, lastCheck, check, prefill, onDone }: {
+/** Public form link for {link_formulir} (the same link as the QR at the till). */
+export function useFormLink() {
+  return useQuery({
+    queryKey: ['qr_form_token'],
+    staleTime: 10 * 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('qr_form_token');
+      if (error) throw error;
+      return data ? `${window.location.origin}/isi-data?t=${data}` : null;
+    },
+  });
+}
+
+export function FollowupForm({ customer, lastCheck, check, prefill, onDone, onSaved }: {
   customer: { id: string; name: string; do_not_contact: boolean };
   lastCheck: LastCheck | null;
   /** latest LineVu result → product suggestions (Sprint 2, B6) */
   check?: LatestCheck | null;
   prefill?: FollowupPrefill;
   onDone: () => void;
+  /** after saving (defaults to onDone) */
+  onSaved?: () => void;
 }) {
   const qc = useQueryClient();
   const toast = useToast();
@@ -217,6 +239,8 @@ export function FollowupForm({ customer, lastCheck, check, prefill, onDone }: {
   const product = products.data?.find((p) => p.name === productInput || (p.sku && `${p.name} (${p.sku})` === productInput));
   const productName = product?.name ?? (productInput.trim() || null);
   const template = active.find((t) => t.id === templateId);
+  const usage = prefill?.usage ?? (product?.usage_note ? `${product.name}: ${product.usage_note}` : null);
+  const formLink = useFormLink().data ?? null;
 
   useEffect(() => {
     if (templateId || !active.length) return;
@@ -224,8 +248,8 @@ export function FollowupForm({ customer, lastCheck, check, prefill, onDone }: {
   }, [active, templateId, prefill?.templateName]);
   // re-render the message until the BA edits it by hand
   useEffect(() => {
-    if (!edited && template) setMessage(renderTemplate(template.body, { name: customer.name, product: productName, lastCheck }));
-  }, [template, productName, customer.name, lastCheck, edited]);
+    if (!edited && template) setMessage(renderTemplate(template.body, { name: customer.name, product: productName, lastCheck, usage, formLink }));
+  }, [template, productName, customer.name, lastCheck, edited, usage, formLink]);
 
   const save = useMutation({
     mutationFn: async () => {
@@ -233,12 +257,13 @@ export function FollowupForm({ customer, lastCheck, check, prefill, onDone }: {
         customer_id: customer.id, product_id: product?.id ?? null, product_text: product ? null : productName,
         template_id: template?.id ?? null, message_text: message.trim() || null, planned_date: date, note: note.trim() || null,
         kind: prefill?.kind ?? 'manual', followup_rule_id: prefill?.ruleId ?? null, source_order_id: prefill?.sourceOrderId ?? null,
+        source_analysis_id: prefill?.sourceAnalysisId ?? null,
       });
       if (error) throw error;
     },
     onSuccess: () => {
       for (const k of ['followups', 'dashboard', 'nav_counts', 'tasks']) qc.invalidateQueries({ queryKey: [k] });
-      toast('Follow up dibuat'); onDone();
+      toast('Follow up dibuat'); (onSaved ?? onDone)();
     },
   });
 

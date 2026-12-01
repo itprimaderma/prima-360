@@ -1,8 +1,9 @@
 // Sprint 3 in the browser: first-time tour, command palette (Ctrl+K), page help (?), CSV export → audit log.
 import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { strFromU8, unzipSync } from 'fflate';
 import { createClient } from '@supabase/supabase-js';
-import { usernameToEmail } from '../src/lib/username';
+import { usernameToEmail } from '../src/domain/username';
 
 const URL_ = process.env.E2E_SUPABASE_URL, SERVICE = process.env.E2E_SERVICE_KEY;
 test.skip(!URL_, 'run through npm run test:e2e (local Supabase)');
@@ -75,12 +76,12 @@ test('command palette and page help', async ({ page }) => {
 
 test('admin CSV export is downloaded and audited', async ({ page }) => {
   await login(page);
-  await page.goto('/pelanggan?segmen=all&urut=spend');
+  await page.goto('/pelanggan?urut=spend');
   await expect(page.locator('tbody a').first()).toBeVisible();
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Ekspor CSV' }).click()]);
-  expect(download.suggestedFilename()).toMatch(/^pelanggan-all-\d{4}-\d{2}-\d{2}\.csv$/);
+  expect(download.suggestedFilename()).toMatch(/^pelanggan-toko-\d{4}-\d{2}-\d{2}\.csv$/);
   const csv = readFileSync((await download.path())!, 'utf8');
-  expect(csv.split('\r\n')[0]).toBe('﻿Nama;HP;Member sejak;Segmen;Order selesai;Total belanja (Rp);Transaksi terakhir;BA terakhir;Channel;Cek kulit terakhir;Tipe kulit;Jangan dihubungi');
+  expect(csv.split('\r\n')[0]).toBe('﻿Nama;HP;Member sejak;Segmen;Order selesai;Total belanja (Rp);Transaksi terakhir;BA terakhir;Cek kulit terakhir;Tipe kulit;Jangan dihubungi');
   await expect(page.getByText(/pelanggan diekspor/)).toBeVisible();
 
   await page.goto('/audit');
@@ -88,5 +89,24 @@ test('admin CSV export is downloaded and audited', async ({ page }) => {
   const row = page.locator('tbody tr').first();
   await expect(row).toContainText('Ekspor CSV');
   await expect(row).toContainText('Admin Sprint Tiga');
-  await expect(row).toContainText('segmen=all');
+  await expect(row).toContainText('urut=spend');
+});
+
+test('admin sales export: period, summary, Excel workbook, audit', async ({ page }) => {
+  await login(page);
+  await page.goto('/penjualan');
+  await expect(page.getByRole('heading', { name: 'Penjualan Toko' })).toBeVisible();
+  await page.getByRole('button', { name: 'Tahun ini' }).click();
+  await expect(page.getByRole('button', { name: 'Tahun ini' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText('Produk terlaris')).toBeVisible({ timeout: 15_000 });
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Unduh Excel' }).click()]);
+  expect(download.suggestedFilename()).toMatch(/^penjualan-toko-\d{4}-01-01_\d{4}-\d{2}-\d{2}\.xlsx$/);
+  const zip = unzipSync(readFileSync((await download.path())!));
+  const book = strFromU8(zip['xl/workbook.xml']);
+  for (const name of ['Ringkasan', 'Per hari', 'Per BA', 'Metode bayar', 'Produk', 'Transaksi', 'Item']) expect(book).toContain(`name="${name}"`);
+  expect(strFromU8(zip['xl/worksheets/sheet6.xml'])).toContain('<autoFilter');
+  await expect(page.getByText(/transaksi diekspor ke Excel/)).toBeVisible();
+  await page.goto('/audit');
+  await page.getByLabel('Aktivitas').selectOption('export');
+  await expect(page.locator('tbody tr').first()).toContainText('Ekspor Excel penjualan');
 });

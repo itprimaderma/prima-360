@@ -1,5 +1,5 @@
 // E19: short help per page (top bar "Bantuan" / key ?) and the first-time tour per role.
-import type { Role } from '../lib/username';
+import type { Role } from '../domain/username';
 
 export interface PageHelp { title: string; intro: string; tips: string[] }
 
@@ -25,11 +25,11 @@ const HELP: Record<string, PageHelp> = {
   },
   '/pelanggan': {
     title: 'Pelanggan',
-    intro: 'Semua pelanggan dari Jubelio dan LineVu. Tab Toko berisi pelanggan Primaderma Center.',
+    intro: 'Pelanggan toko Primaderma Center: yang belanja di Jubelio POS atau cek kulit LineVu. Pembeli yang hanya belanja online tidak ditampilkan.',
     tips: [
       'Cari nama atau nomor HP; buka Filter untuk member, BA, segmen, tipe kulit, belanja, dan tanggal transaksi.',
       'Pelanggan saya: pelanggan yang pernah dilayani BA yang sedang masuk di kasir (perlu akun yang sudah ditautkan ke nama penjual Jubelio).',
-      'Admin bisa Ekspor CSV hasil filter (tercatat di Audit Log). Simpan file dengan aman: berisi nomor HP.',
+      'Admin bisa Ekspor CSV daftar pelanggan sesuai filter; data penjualan ada di menu Penjualan. Semua ekspor tercatat di Audit Log.',
     ],
   },
   '/pelanggan/:id': {
@@ -58,12 +58,44 @@ const HELP: Record<string, PageHelp> = {
   },
   '/followup': {
     title: 'Follow Up',
-    intro: 'Semua follow up WhatsApp dan statusnya.',
+    intro: 'Semua follow up WhatsApp dan statusnya. Penjualan baru di toko otomatis mendapat follow up H+7 untuk BA yang melayani.',
     tips: [
+      'Tambah follow up: pilih pelanggan lalu siapkan pesannya (selain dari profil atau Tugas Hari Ini).',
+      'Follow up otomatis bertanda "Otomatis dari penjualan"; pesannya sudah disiapkan dari template. Atur di Pengaturan → Aturan.',
       'Buat follow up dari profil pelanggan atau dari Tugas Hari Ini.',
       'WhatsApp dibuka di perangkat Anda; tekan kirim sendiri lalu tandai Terkirim. Setelah itu catat Dibalas, Membeli, atau Tidak merespons.',
       'Pembelian dalam 14 hari setelah pesan terkirim dihitung sebagai hasil follow up.',
     ],
+  },
+  '/penjualan': {
+    title: 'Penjualan Toko',
+    intro: 'Transaksi Jubelio POS per periode, dirangkum di layar (supervisor ke atas) dan bisa diunduh sebagai Excel (admin ke atas).',
+    tips: [
+      'Pilih periode: hari ini, kemarin, minggu, bulan, tahun, atau tanggal bebas.',
+      'File Excel berisi 7 sheet: Ringkasan, Per hari, Per BA, Metode bayar, Produk, Transaksi, dan Item.',
+      'Omzet dan jumlah dihitung dari transaksi berstatus Selesai; transaksi batal tetap tercantum di sheet Transaksi.',
+      'Setiap unduhan tercatat di Audit Log. File berisi nomor HP pelanggan: simpan dengan aman.',
+    ],
+  },
+  '/isian-qr': {
+    title: 'Isian formulir QR',
+    intro: 'Data yang diisi pelanggan sendiri lewat QR di kasir atau tautan di pesan WhatsApp.',
+    tips: [
+      'Tampilkan QR di tablet atau cetak dan pasang di kasir.',
+      'Masukkan tanggal lahir dan jenis kelamin ke kontak Jubelio, lalu tekan "Sudah di Jubelio". Sync berikutnya membawa datanya ke aplikasi.',
+      'Persetujuan WhatsApp tersimpan di aplikasi saat isian ditandai selesai.',
+      'Kirim tautan formulir lewat follow up "Lengkapi data member" dengan variabel {link_formulir}.',
+    ],
+  },
+  '/aktivitas-followup': {
+    title: 'Aktivitas follow up BA',
+    intro: 'Follow up yang dibuat, dikirim, dibalas, dan berujung pembelian per BA. Bukan target.',
+    tips: ['Pilih periode minggu, bulan, atau tahun.', '"Belanja ≤ 14 hr" = transaksi pertama pelanggan dalam 14 hari setelah pesan terkirim.'],
+  },
+  '/produk': {
+    title: 'Produk & cara pakai',
+    intro: 'Cara pakai singkat per produk, dipakai di pesan follow up lewat {cara_pakai}.',
+    tips: ['Produk berasal dari Jubelio; hanya cara pakai yang diisi di sini (tidak tertimpa sync).', 'Hanya admin dan super admin yang bisa mengubah.'],
   },
   '/template': {
     title: 'Template WA',
@@ -73,7 +105,7 @@ const HELP: Record<string, PageHelp> = {
   '/aturan': {
     title: 'Aturan Otomatis',
     intro: 'Aturan yang menghasilkan saran produk dan saran follow up.',
-    tips: ['Aturan hanya membuat saran: tidak ada pesan yang terkirim otomatis.', 'Hanya admin yang bisa mengubah aturan.'],
+    tips: ['Aturan hanya membuat saran: tidak ada pesan yang terkirim otomatis.', 'Hanya admin dan super admin yang bisa mengubah aturan.'],
   },
   '/sinkronisasi': {
     title: 'Sinkronisasi Jubelio',
@@ -116,10 +148,11 @@ export function tourFor(role: Role): TourStep[] {
   const steps: TourStep[] = [
     { title: 'Selamat datang di Prima 360', body: 'Satu tempat untuk melihat pelanggan Primaderma Center: transaksi dari Jubelio, hasil kulit LineVu, dan follow up WhatsApp.' },
     { title: 'Mulai dari Tugas Hari Ini', body: 'Setiap hari aplikasi menyusun siapa yang perlu dihubungi: ulang tahun, member baru, follow up yang jatuh tempo, dan pelanggan yang mulai jarang datang.' },
-    { title: 'Cari cepat dengan Ctrl + K', body: 'Tekan Ctrl + K (atau ikon perintah di atas) untuk mencari pelanggan dan membuka halaman mana pun. Kotak cari di atas juga menerima nama atau nomor HP.' },
+    { title: 'Cari cepat dengan Ctrl + K', body: 'Tekan Ctrl + K (atau ikon perintah di atas) untuk mencari pelanggan dan membuka halaman mana pun. Kotak cari di atas juga menerima nama atau nomor HP. Ikon lonceng memberi tahu follow up yang terlambat dan isian formulir baru.' },
   ];
-  if (role !== 'developer') steps.push({ title: 'Hasil kulit dan follow up', body: 'Unggah PDF LineVu, tautkan ke pelanggan, lalu buat follow up dari profilnya. WhatsApp dibuka di perangkat Anda; Anda sendiri yang menekan kirim.' });
-  if (role === 'admin') steps.push({ title: 'Untuk admin', body: 'Kualitas Data menunjukkan apa yang perlu dirapikan di Jubelio, Pengguna untuk akun BA, dan Audit Log untuk riwayat aktivitas serta error aplikasi.' });
+  if (role !== 'developer') steps.push({ title: 'Hasil kulit dan follow up', body: 'Di menu LineVu, unggah PDF dan tautkan ke pelanggan (tab Review untuk yang belum yakin). Follow up dibuat dari profil pelanggan; WhatsApp dibuka di perangkat Anda dan Anda sendiri yang menekan kirim.' });
+  if (role === 'supervisor') steps.push({ title: 'Untuk supervisor', body: 'Anda melihat tugas dan kinerja semua BA, angka di menu Penjualan, dan Kualitas Data. Pelanggan yang tercatat ganda bisa Anda gabungkan (dan batalkan) dari profil atau Kualitas Data.' });
+  if (role === 'admin' || role === 'super_admin') steps.push({ title: role === 'admin' ? 'Untuk admin' : 'Untuk super admin', body: `Menu Penjualan untuk laporan dan unduhan Excel. Di menu Pengaturan: Template WA dan Aturan Otomatis, Sinkronisasi, Kualitas Data, dan Audit Log${role === 'super_admin' ? ', serta Pengguna (akun dan peran) dan hapus permanen data pelanggan' : ''}.` });
   steps.push({ title: 'Butuh bantuan?', body: 'Tekan Bantuan di bagian atas (atau tombol ?) untuk penjelasan halaman yang sedang dibuka. Di tablet atau HP, pasang aplikasi lewat menu browser → Tambahkan ke layar utama.' });
   return steps;
 }

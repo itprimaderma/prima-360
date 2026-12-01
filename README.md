@@ -37,19 +37,23 @@ Perintah lain:
 | `npm run sync:local` | Sync Jubelio asli (baca-saja) ke Supabase **lokal**, tanpa Netlify; `-- --cloud` ke proyek cloud (dipakai untuk backfill pertama, hemat kredit Netlify) |
 | `npm run db:types` | Perbarui `src/lib/database.types.ts` dari skema Supabase lokal setelah menambah migrasi (CI menolak bila basi) |
 | `npm run dev:staging` / `sb:staging` | Aplikasi / Supabase CLI terhadap proyek **staging** dari `.env.staging` (lihat `docs/staging.md`) |
-| `npx tsx scripts/build-icons.ts` | Render ulang ikon PWA dari `public/icons/*.svg` |
+| `npx tsx scripts/dev/build-icons.ts` | Render ulang ikon PWA dari `public/icons/*.svg` |
 
 ## Struktur
 
+Peta folder dan aturan main (halaman baru, hak akses, migrasi, tes): **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
+Lapisan keamanan dan daftar periksa saat rilis: **[docs/SECURITY.md](docs/SECURITY.md)**.
+
 ```
-src/features/   auth, admin (pengguna, penyimpanan), sync, dashboard, linevu, customers (daftar, profil 360°), followups (WA, template)
-src/lib/        supabase, username, phone (§7.2), photo (kompresi otomatis), jubelio-map, format, labels, skin-labels
-src/pdf/        parser LineVu: template.ts (koordinat), extract, digits, validate
-netlify/functions/  admin-users (FR-A2), sync-run (tombol Sync), sync-scheduled (02.00 WIB), sync-hourly (09–18 WIB), sync-jubelio-background
-netlify/lib/        jubelio (klien API), sync (mesin sync), server (helper bersama)
-supabase/migrations/ skema + RLS + grant (wajib eksplisit, lihat PRD §13)
-supabase/tests/      uji RLS, sync (API Jubelio tiruan), LineVu, pelanggan, follow up/dashboard/hapus permanen
-e2e/                 uji browser Playwright (npm run test:e2e)
+src/app/        tabel rute (routes.ts), layout, Ctrl+K & bantuan, halaman status
+src/domain/     aturan bisnis bersama browser & server: peran & hak akses, fokus POS, pemetaan Jubelio, label
+src/lib/        infrastruktur & utilitas: supabase + tipe database, format, csv/xlsx, error reporter
+src/features/   satu folder per fitur (customers, tasks, followups, forms, linevu, sales, users, audit, …)
+src/pdf/        parser LineVu
+netlify/        functions (endpoint & jadwal sync) + lib (mesin sync, klien Jubelio)
+supabase/       migrations (skema, RLS, fungsi) + tests (database)
+scripts/        ops/ (backup, kesehatan, deploy, staging) · dev/ (E2E, aset) · research/ (alat riset M0)
+e2e/            Playwright (alur, peran, rute, aksesibilitas, HP)
 ```
 
 ## Menyiapkan cloud (sekali)
@@ -74,7 +78,7 @@ e2e/                 uji browser Playwright (npm run test:e2e)
 ## Unggah LineVu (M3)
 
 - PDF dibaca **di browser** (pdf.js + Tesseract dengan aset sendiri di `/ocr`, disalin otomatis oleh
-  `scripts/copy-ocr-assets.ts`); PDF tidak pernah dikirim ke server. Halaman dirender satu per satu agar ringan di tablet.
+  `scripts/dev/copy-ocr-assets.ts`); PDF tidak pernah dikirim ke server. Halaman dirender satu per satu agar ringan di tablet.
 - BA memeriksa nilai (kuning = perlu dicek, merah = tidak valid), mencentang persetujuan, lalu menautkan ke pelanggan
   (kandidat Kuat / Perlu dicek / Lemah), membuat pelanggan baru, atau "Tautkan nanti" (masuk Review Penggabungan).
 - Simpan = 11 foto WebP ke bucket privat + satu transaksi `save_skin_analysis`. Gagal di tengah → foto dibersihkan.
@@ -144,6 +148,77 @@ e2e/                 uji browser Playwright (npm run test:e2e)
 - **Operasional**: GitHub Actions `CI` (typecheck, unit + DB test dengan Supabase di Docker, tipe DB, build) dan
   `Cek kesehatan` (08.00 & 19.30 WIB; gagal → email GitHub bila sync macet/gagal > 36 jam atau error aplikasi ≥ 25/hari).
   Tipe database otomatis (`npm run db:types`). Staging: `docs/staging.md`.
+
+## Sprint 4 — fokus Jubelio POS, ekspor penjualan, tampilan padat
+
+- **Mode fokus POS**: semua layar dan statistik hanya menghitung transaksi toko (Jubelio POS); order online tetap
+  tersimpan di database. Diatur di satu tempat: fungsi `public.focus_channels()` (dan `src/domain/focus.ts` untuk baca
+  tabel langsung). Pembeli yang hanya belanja online tidak tampil di daftar/pencarian.
+- **Perbaikan data**: jumlah barang transaksi POS dibaca dari `qty_in_base` (Jubelio mengirim `qty = 0`);
+  `ORDER_DETAIL_VERSION = 3` membuat sync membaca ulang detail POS sekali.
+- **Follow up H+7** setelah setiap pembelian di toko (aturan "Tanya kabar setelah belanja"), menyebut semua produk
+  transaksi itu; member baru yang sudah jatuh tempo H+7 hanya mendapat satu tugas.
+- **Penjualan** (`/penjualan`, admin): periode Hari ini … Tahun lalu atau tanggal bebas, ringkasan di layar, unduh
+  **Excel (.xlsx)** 7 sheet (`sales_export`, writer kecil `src/lib/xlsx.ts` dengan fflate); tercatat di Audit Log.
+- **Ringkasan**: "Pelanggan baru kembali ≤ 60 hari" (12 bulan terakhir); Kinerja BA menampilkan bulan lalu bila bulan
+  ini belum ada transaksi.
+- **Tampilan padat**: tombol/input 36 px dengan mouse dan tetap 44 px di layar sentuh (`pointer-coarse`), kartu/tabel/
+  header lebih rapat, lebar konten sampai 1680 px, grid 3 kolom di desktop dan 2 di tablet, Tugas Hari Ini tanpa
+  celah (kelompok kosong jadi satu baris), profil dua kolom bertumpuk.
+
+### Penyederhanaan tampilan (Des 2026)
+
+- **Menu ringkas** (`src/app/routes.ts`): 7 menu. *LineVu* = tab Unggah + Review; *Pengaturan* = tab Template WA, Aturan,
+  Sinkronisasi, Kualitas Data, Pengguna, Penyimpanan, Audit Log (tab sesuai peran). Alamat lama tetap berlaku.
+- **Ringkasan**: angka utama, grafik omzet, Kinerja BA, Segmen, Follow up → pembelian; kartu kulit hanya bila ada data.
+- **Profil 3 tab**: Ringkasan (termasuk daftar follow up), Riwayat (linimasa / tabel transaksi), Analisis Kulit;
+  "Buat follow up" membuka panel samping. `?tab=linimasa|transaksi|followup` lama dialihkan.
+- **Daftar pelanggan** 5 kolom, member = ikon centang, satu badge segmen; Tugas: teks satu baris, "Lewati" ikon.
+
+## Sprint 5 — follow up lebih berguna, data member lengkap
+
+- **Ajakan cek kulit ulang** (A2): aturan follow up kini bisa dipicu *setelah cek kulit terakhir* (`followup_rules.trigger`),
+  bawaan 42 hari; muncul di Tugas Hari Ini.
+- **Cara pakai produk** (A3): Pengaturan → Produk (admin ke atas), dipakai lewat `{cara_pakai}`; H+7 otomatis membawa cara
+  pakai produk yang dibeli. Sync produk tidak menimpa `products.usage_note`.
+- **Aktivitas follow up per BA** (B4): Follow Up → Aktivitas BA (supervisor ke atas): dibuat, terkirim, dibalas, membeli,
+  belanja ≤ 14 hari, omzet terkait. Bukan target.
+- **Formulir data via QR** (C5): halaman publik `/isi-data?t=<token>` (tanpa login; token, honeypot, maks 3/HP/hari dan
+  300/hari) → Pelanggan → Isian QR. Staf memasukkan data ke Jubelio lalu menandai selesai; persetujuan WhatsApp disimpan
+  di `customers.wa_consent_at` (bisa juga dicentang staf di profil). QR bisa ditampilkan/dicetak; admin bisa ganti kode.
+- **Data member lengkap** (C6) = HP valid + tanggal lahir + jenis kelamin: badge di profil, filter "Data member", angka di
+  Ringkasan, tugas "Lengkapi data member" dengan template berisi `{link_formulir}`.
+
+## Pemberitahuan (Des 2026)
+
+Lonceng di bar atas (`my_notifications`, dihitung langsung dari data, diperbarui tiap menit): follow up terlambat (BA:
+miliknya / supervisor ke atas: semua), isian formulir QR baru, hasil LineVu menunggu review (BA ke atas), sync Jubelio
+gagal (admin, super admin, developer). Hanya "terakhir dibuka" yang disimpan (`notification_state`) untuk menghitung
+yang belum dibaca; item yang sudah ditangani hilang sendiri.
+
+## Follow up otomatis dari penjualan (Des 2026)
+
+- Setiap transaksi POS baru (`orders` selesai, ≤ 3 hari) memicu `create_auto_followups` lewat *constraint trigger* yang
+  ditunda sampai akhir transaksi (sync menulis order lalu itemnya). Untuk tiap aturan setelah-belanja yang aktif dan
+  bertanda **otomatis** (`followup_rules.auto_create`, bawaan: "Tanya kabar setelah belanja" H+7): follow up *direncanakan*
+  dengan produk transaksi, pesan dari template (`render_message`), dan `assigned_to` = BA yang melayani (bila ditautkan).
+- Penjualan yang lebih baru membatalkan follow up otomatis lama yang belum dikirim; pelanggan "jangan dihubungi" atau
+  tanpa nomor valid dilewati; sync ulang tidak membuat duplikat (indeks unik aturan + order).
+- Manual tetap ada: tombol **Tambah follow up** di halaman Follow Up (pilih pelanggan), dari profil, dan dari Tugas.
+- Aturan tanpa tanda otomatis tetap menjadi saran di Tugas Hari Ini.
+
+## Peran pengguna (Des 2026)
+
+Satu peta hak akses: `src/domain/permissions.ts` (menu, halaman, tombol) dan database (`20261206000001_roles.sql`:
+`is_staff` / `is_supervisor` / `is_admin` / `is_super_admin`, RLS, fungsi). Akun Admin lama menjadi Super Admin.
+
+| Peran | Bisa |
+|---|---|
+| Beauty Advisor | pelanggan & tugas sendiri, follow up WA, unggah/review LineVu, catatan; "Kinerja saya" |
+| Supervisor | + semua BA (tugas, kinerja), gabung/batal gabung pelanggan, Kualitas Data, Penjualan (lihat) |
+| Admin | + ekspor (Excel penjualan, CSV pelanggan), Template WA & Aturan, Sync Sekarang, Audit Log, Penyimpanan |
+| Super Admin | + akun & peran pengguna, tautan BA ↔ penjual Jubelio, hapus permanen data pelanggan |
+| Developer | baca saja, nomor HP disamarkan (teknis) |
 
 ## Rilis ke production
 

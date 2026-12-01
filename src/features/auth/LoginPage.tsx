@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Navigate } from 'react-router';
+import { Navigate, useLocation } from 'react-router';
 import { Loader2, LockKeyhole, User } from 'lucide-react';
 import { Notice } from '../../components/ui';
 import { useAuth } from './AuthProvider';
@@ -11,7 +11,9 @@ export function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  if (profile) return <Navigate to="/" replace />;
+  const from = (useLocation().state as { from?: string } | null)?.from;
+  // back to the page that asked for a login (a shared link), only within the app
+  if (profile) return <Navigate to={from?.startsWith('/') && !from.startsWith('//') ? from : '/'} replace />;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -37,7 +39,7 @@ export function LoginPage() {
       </section>
 
       <section className="flex items-center justify-center bg-white p-6">
-        <form onSubmit={submit} className="w-full max-w-sm space-y-5" aria-labelledby="login-title">
+        <form onSubmit={submit} className="w-full max-w-sm space-y-4" aria-labelledby="login-title">
           <div className="space-y-1">
             <div className="mb-6 flex items-center gap-2.5 lg:hidden">
               <span className="flex size-9 items-center justify-center rounded-lg bg-navy-600 text-sm font-bold text-brand-300">P</span>

@@ -3,7 +3,7 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { execSync } from 'node:child_process';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { usernameToEmail } from '../../src/lib/username.ts';
+import { usernameToEmail } from '../../src/domain/username.ts';
 
 function localEnv(): Record<string, string> | null {
   try {
@@ -79,7 +79,7 @@ describe.skipIf(!URL_)('customer list & 360° detail (local Supabase)', () => {
       next_followup: '2026-01-02', followup_overdue: true, total_count: 1,
     });
     expect(data[0].last_order_at.slice(0, 10)).toBe('2026-10-15');
-    expect(data[0].channels.sort()).toEqual(['pos', 'shopee']);
+    expect(data[0].channels).toEqual(['pos']); // Sprint 4: POS focus, the Shopee order is kept but not counted
   });
 
   it('filters: source, channel, skin, spend range, last-transaction dates', async () => {
@@ -103,7 +103,7 @@ describe.skipIf(!URL_)('customer list & 360° detail (local Supabase)', () => {
   it('customer_detail: stats and channel breakdown', async () => {
     const { data } = await ba.rpc('customer_detail', { p_id: cid });
     expect(data.customer).toMatchObject({ display_name: NAME, phone: PHONE, address_text: 'Jl. Uji 1' });
-    expect(data.stats).toMatchObject({ order_count: 2, all_orders: 3, total_spend: 350_000 });
+    expect(data.stats).toMatchObject({ order_count: 2, all_orders: 2, total_spend: 350_000 }); // Sprint 4: POS only
     expect(data.channels).toEqual([{ channel: 'pos', orders: 2, spend: 350_000 }]);
   });
 

@@ -3,7 +3,7 @@
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { execSync } from 'node:child_process';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import { usernameToEmail } from '../../src/lib/username.ts';
+import { usernameToEmail } from '../../src/domain/username.ts';
 
 function localEnv(): Record<string, string> | null {
   try {
@@ -24,7 +24,7 @@ let svc: SupabaseClient, admin: SupabaseClient, ba: SupabaseClient, dev: Supabas
 const users: Record<string, string> = {};
 let member = '', marketplace = '';
 
-async function makeUser(role: 'admin' | 'ba' | 'developer') {
+async function makeUser(role: 'super_admin' | 'admin' | 'ba' | 'developer') {
   const username = `${role}_st_${run}`;
   const { data, error } = await svc.auth.admin.createUser({ email: usernameToEmail(username), password: 'rahasia-uji-123', email_confirm: true });
   if (error) throw error;
@@ -38,7 +38,7 @@ async function makeUser(role: 'admin' | 'ba' | 'developer') {
 describe.skipIf(!URL_)('store focus, members, BAs, data quality (local Supabase)', () => {
   beforeAll(async () => {
     svc = createClient(URL_!, SERVICE!, opts);
-    admin = await makeUser('admin');
+    admin = await makeUser('super_admin'); // linking BAs is super admin only (roles, Dec 2026)
     ba = await makeUser('ba');
     dev = await makeUser('developer');
     const { data: a } = await svc.from('customers').insert({ display_name: `${NAME} A`, phone_normalized: `62819${String(Date.now()).slice(-8)}`, phone_status: 'valid', has_jubelio: true }).select('id').single();
@@ -82,7 +82,7 @@ describe.skipIf(!URL_)('store focus, members, BAs, data quality (local Supabase)
     expect(data.salesmen).toEqual([expect.objectContaining({ name: `BA Uji ${run}`, orders: 2 })]);
   });
 
-  it('only admins link a salesman to an account; one account per salesman', async () => {
+  it('only super admins link a salesman to an account; one account per salesman', async () => {
     await ba.from('jubelio_salesmen').update({ profile_id: users.ba }).eq('salesman_id', SALESMAN);
     expect((await svc.from('jubelio_salesmen').select('profile_id').eq('salesman_id', SALESMAN).single()).data!.profile_id).toBeNull();
     const { error } = await admin.from('jubelio_salesmen').update({ profile_id: users.ba }).eq('salesman_id', SALESMAN);

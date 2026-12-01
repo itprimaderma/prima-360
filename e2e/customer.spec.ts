@@ -5,7 +5,7 @@ import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { createCanvas } from '@napi-rs/canvas';
 import { createClient } from '@supabase/supabase-js';
-import { usernameToEmail } from '../src/lib/username';
+import { usernameToEmail } from '../src/domain/username';
 import { METRIC_PAGES } from '../src/pdf/template';
 
 const URL_ = process.env.E2E_SUPABASE_URL, SERVICE = process.env.E2E_SERVICE_KEY;
@@ -117,10 +117,11 @@ test('search a customer, open the 360° profile, see progress charts, comparison
   await page.getByRole('button', { name: 'Sebum' }).click();
   await expect(page.locator('caption', { hasText: 'Sebum per zona' })).toBeVisible();
 
-  // Transaksi and Follow Up tabs render (no orders / follow-ups for this fictional customer)
-  await page.getByRole('tab', { name: 'Transaksi' }).click();
-  await expect(page.getByText('Belum ada transaksi.')).toBeVisible();
-  await page.getByRole('tab', { name: 'Follow Up' }).click();
+  // Riwayat → Transaksi and the follow-up list on the summary render (nothing yet for this fictional customer)
+  await page.getByRole('tab', { name: 'Riwayat' }).click();
+  await page.getByRole('button', { name: 'Transaksi', exact: true }).click();
+  await expect(page.getByText('Belum ada transaksi di toko.')).toBeVisible();
+  await page.getByRole('tab', { name: 'Ringkasan' }).click();
   await expect(page.getByText('Belum ada follow up.')).toBeVisible();
   expect(cspErrors).toEqual([]);
 });
