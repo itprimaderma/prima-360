@@ -31,3 +31,11 @@ export function formatRelative(iso: string, now = Date.now()): string {
   if (d === 1) return 'kemarin';
   return d < 7 ? `${d} hari lalu` : formatDate(iso);
 }
+
+/** 6282230482273 → 0822-3048-2273 (also for masked numbers such as 62822*****273). Other text is returned as is. */
+export function formatPhone(p: string | null | undefined): string | null {
+  if (!p) return p ?? null;
+  if (!/^62[\d*]{8,12}$/.test(p)) return p;
+  const local = `0${p.slice(2)}`;
+  return [local.slice(0, 4), local.slice(4, 8), local.slice(8)].filter(Boolean).join('-');
+}

@@ -50,7 +50,7 @@ describe.skipIf(!URL_)('Sprint 5: skin rules, usage notes, activity, QR form, co
     const { data: o } = await svc.from('orders').insert({ jubelio_order_id: ORDER, customer_id: cust, channel: 'pos', order_no: `F-${run}`,
       ordered_at: new Date(Date.now() - 7 * DAY).toISOString(), status: 'COMPLETED', grand_total: 90_000, salesman_id: SALESMAN, payment_methods: ['QRIS'] }).select('id').single();
     await svc.from('order_items').insert({ order_id: o!.id, product_id: product, product_name: `Krim F ${run}`, qty: 1, unit_price: 90_000, is_free_gift: false });
-    const { data: a, error } = await svc.from('skin_analyses').insert({ customer_id: cust, measured_at: wib(-42), status: 'verified', consent_confirmed: true, file_hash: `f-${run}`,
+    const { data: a, error } = await svc.from('skin_analyses').insert({ customer_id: cust, measured_at: wib(-42), status: 'verified', consent_confirmed: true, consent_at: new Date().toISOString(), file_hash: `f-${run}`,
       link_status: 'linked', linevu_name: `Form ${run}` }).select('id').single();
     if (error) throw error;
     analysis = a!.id;

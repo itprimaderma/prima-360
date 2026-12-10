@@ -134,7 +134,7 @@ function CommandPalette({ role, onClose, onHelp, onTour, onSignOut }: { role: Ro
                     <span className="block truncate text-sm font-medium text-ink">{it.label}</span>
                     {it.kind === 'customer' && <span className="block text-xs text-slate-500 tabular-nums">{it.hint}</span>}
                   </span>
-                  {it.kind === 'customer' && it.member && <BadgeCheck className="size-4 text-brand-700" aria-label="Member" />}
+                  {it.kind === 'customer' && it.member && <BadgeCheck className="size-4 text-navy-500" aria-label="Member" />}
                   {it.kind !== 'customer' && <span className="text-xs text-slate-400">{it.hint}</span>}
                   {i === active && <CornerDownLeft className="size-4 text-slate-400" aria-hidden />}
                 </div>

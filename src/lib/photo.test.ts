@@ -7,19 +7,19 @@ const fake = (k: number) => async (side: number, q: number) => ({ data: `${side}
 describe('compressToBudget', () => {
   it('keeps the best setting when it already fits', async () => {
     const r = await compressToBudget(fake(0.01));
-    expect(r).toMatchObject({ side: 800, quality: 0.75, withinBudget: true });
+    expect(r).toMatchObject({ side: 720, quality: 0.7, withinBudget: true });
   });
   it('lowers quality before shrinking', async () => {
-    const r = await compressToBudget(fake(0.09)); // 800@0.75 = 43 200 > 40 000; 800@0.65 = 37 440
-    expect(r).toMatchObject({ side: 800, quality: 0.65, withinBudget: true });
+    const r = await compressToBudget(fake(0.12)); // 720@0.7 = 43 546 > 40 000; 720@0.6 = 37 325
+    expect(r).toMatchObject({ side: 720, quality: 0.6, withinBudget: true });
   });
   it('shrinks when no quality fits at the larger side', async () => {
-    const r = await compressToBudget(fake(0.12)); // 800@0.55 = 42 240; 640@0.75 = 36 864
-    expect(r).toMatchObject({ side: 640, quality: 0.75, withinBudget: true });
+    const r = await compressToBudget(fake(0.16)); // 720@0.5 = 41 472; 640@0.7 = 45 875; 640@0.6 = 39 322
+    expect(r).toMatchObject({ side: 640, quality: 0.6, withinBudget: true });
   });
   it('returns the smallest result when nothing fits', async () => {
     const r = await compressToBudget(fake(1));
-    expect(r).toMatchObject({ side: 640, quality: 0.55, withinBudget: false });
+    expect(r).toMatchObject({ side: 640, quality: 0.5, withinBudget: false });
   });
 });
 

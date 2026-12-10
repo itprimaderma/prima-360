@@ -3,11 +3,15 @@
 import type { ReactNode } from 'react';
 import { METRIC_PAGES } from '../../pdf/template';
 import type { Metric } from '../../pdf/types';
-import { GENDER_LABEL, GRADE_LABEL, METRIC_LABEL, SEBUM_LEVEL_LABEL, SKIN_TYPE_LABEL } from '../../domain/skin-labels';
-import { getAt, hasToneIndex, isSebum, setAt, type Draft, type Flags } from './draft';
+import { DARK_CIRCLE_LABEL, GENDER_LABEL, GRADE_LABEL, METRIC_LABEL, SEBUM_LEVEL_LABEL, SKIN_TYPE_LABEL, fitzpatrickLabel } from '../../domain/skin-labels';
+import { getAt, isSebum, setAt, type Draft, type Flags } from './draft';
+
+/** Object URL and size of each metric's (compressed) photo. */
+export type PhotoPreviews = Partial<Record<Metric, { url: string; kb: number }>>;
 
 interface Props {
   draft: Draft;
+  photos?: PhotoPreviews;
   flags: Flags;
   errors: Record<string, string>;
   onChange: (d: Draft, touchedPath: string) => void;
@@ -24,13 +28,13 @@ function Cell({ path, flags, errors, children }: { path: string; flags: Flags; e
   );
 }
 
-export function VerifyForm({ draft, flags, errors, onChange, onShowPage }: Props) {
+export function VerifyForm({ draft, flags, errors, onChange, onShowPage, photos = {} }: Props) {
   const set = (path: string, v: unknown) => onChange(setAt(draft, path, v), path);
   const num = (path: string, label: string, opts: { compact?: boolean } = {}) => (
     <Cell path={path} flags={flags} errors={errors}>
       <label className="block">
         {!opts.compact && <span className="label">{label}</span>}
-        <input className={`input ${opts.compact ? 'min-h-9 px-2 text-center' : ''}`} inputMode="numeric" aria-label={label}
+        <input className={`input ${opts.compact ? 'min-h-9 px-2 text-center' : ''}`} inputMode="numeric" aria-label={label} name={path}
           value={getAt(draft, path) ?? ''}
           onChange={(e) => { const t = e.target.value.replace(/\D/g, ''); set(path, t === '' ? null : Number(t)); }} />
       </label>
@@ -39,7 +43,7 @@ export function VerifyForm({ draft, flags, errors, onChange, onShowPage }: Props
   const select = (path: string, label: string, options: [string | number, string][], numeric = false) => (
     <Cell path={path} flags={flags} errors={errors}>
       <label className="block"><span className="label">{label}</span>
-        <select className="input" value={getAt(draft, path) ?? ''}
+        <select className="input" name={path} value={getAt(draft, path) ?? ''}
           onChange={(e) => set(path, e.target.value === '' ? null : numeric ? Number(e.target.value) : e.target.value)}>
           <option value="">—</option>
           {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
@@ -56,7 +60,7 @@ export function VerifyForm({ draft, flags, errors, onChange, onShowPage }: Props
         <div className="grid gap-3 sm:grid-cols-2">
           <Cell path="measured_at" flags={flags} errors={errors}>
             <label className="block"><span className="label">Tanggal ukur</span>
-              <input type="date" className="input" value={draft.measured_at ?? ''} onChange={(e) => set('measured_at', e.target.value || null)} /></label>
+              <input type="date" className="input" name="measured_at" value={draft.measured_at ?? ''} onChange={(e) => set('measured_at', e.target.value || null)} /></label>
           </Cell>
           <Cell path="linevu_name" flags={flags} errors={errors}>
             <label className="block"><span className="label">Nama di LineVu</span>
@@ -80,22 +84,22 @@ export function VerifyForm({ draft, flags, errors, onChange, onShowPage }: Props
           {num('moisture_total', 'Kelembapan total (%)')}
           {num('moisture_t_zone', 'Kelembapan T-zone (%)')}
           {num('moisture_u_zone', 'Kelembapan U-zone (%)')}
-          <div onFocusCapture={(e) => { e.stopPropagation(); onShowPage(3); }}>{select('skin_tone_level', 'Warna kulit (1–6)', scale(6), true)}</div>
-          <div onFocusCapture={(e) => { e.stopPropagation(); onShowPage(13); }}>{select('dark_circle_level', 'Lingkar hitam (1–4)', scale(4), true)}</div>
+          <div onFocusCapture={(e) => { e.stopPropagation(); onShowPage(3); }}>{select('skin_tone_level', 'Warna kulit (Fitzpatrick)', [6, 5, 4, 3, 2, 1].map((n): [number, string] => [n, fitzpatrickLabel(n)]), true)}</div>
+          <div onFocusCapture={(e) => { e.stopPropagation(); onShowPage(13); }}>{select('dark_circle_level', 'Lingkar hitam', DARK_CIRCLE_LABEL.map((t, i): [number, string] => [i + 1, t]), true)}</div>
         </div>
       </section>
 
       <section className="space-y-3">
-        <h3 className="font-semibold">Metrik per zona (halaman 4–14)</h3>
-        {METRIC_PAGES.map((mp) => <MetricBlock key={mp.metric} metric={mp.metric} page={mp.page} zones={mp.zones}
+        <h3 className="font-semibold">Metrik (halaman 4–14)</h3>
+        {METRIC_PAGES.map((mp) => <MetricBlock key={mp.metric} metric={mp.metric} page={mp.page} photo={photos[mp.metric]}
           draft={draft} flags={flags} errors={errors} num={num} select={select} onShowPage={onShowPage} />)}
       </section>
     </div>
   );
 }
 
-function MetricBlock({ metric, page, zones, draft, flags, errors, num, select, onShowPage }: {
-  metric: Metric; page: number; zones: string[]; draft: Draft; flags: Flags; errors: Record<string, string>;
+function MetricBlock({ metric, page, photo, flags, errors, num, select, onShowPage }: {
+  metric: Metric; page: number; photo?: { url: string; kb: number }; draft: Draft; flags: Flags; errors: Record<string, string>;
   num: (path: string, label: string, opts?: { compact?: boolean }) => ReactNode;
   select: (path: string, label: string, options: [string | number, string][], numeric?: boolean) => ReactNode;
   onShowPage: (p: number) => void;
@@ -109,26 +113,19 @@ function MetricBlock({ metric, page, zones, draft, flags, errors, num, select, o
         <span>{METRIC_LABEL[metric]} <span className="text-sm font-normal text-slate-500">· hal. {page}</span></span>
         {flagged > 0 && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs text-amber-800">{flagged} perlu dicek</span>}
       </summary>
-      <div className="space-y-3 border-t border-slate-100 p-3">
-        <div className="grid grid-cols-3 gap-3">
+      <div className="flex flex-wrap items-start gap-3 border-t border-slate-100 p-3">
+        {photo && (
+          <figure className="w-28 shrink-0 space-y-0.5">
+            <img src={photo.url} alt={`Foto ${METRIC_LABEL[metric]}`} className="aspect-[3/4] w-full rounded-md border border-slate-200 bg-slate-50 object-contain" />
+            <figcaption className="text-xs text-slate-500 tabular-nums">foto {photo.kb} KB</figcaption>
+          </figure>
+        )}
+        <div className="grid min-w-0 flex-1 grid-cols-1 gap-3 sm:grid-cols-3">
           {num(`${base}.avg_value`, 'Rata-rata (Avg)')}
           {num(`${base}.age_group_avg`, 'Avg kelompok usia')}
           {isSebum(metric)
             ? select(`${base}.level`, 'Level sebum', SEBUM_LEVEL_LABEL.map((l, i) => [i + 1, `${i + 1} · ${l}`]), true)
             : select(`${base}.grade`, 'Grade', Object.entries(GRADE_LABEL))}
-        </div>
-        <div className="overflow-x-auto">
-          <table className="text-sm">
-            <thead><tr className="text-slate-600"><th className="pr-2 text-left font-normal">Zona</th>
-              {zones.map((z) => <th key={z} className="w-16 px-1 font-medium">{z}</th>)}</tr></thead>
-            <tbody>
-              <tr><td className="pr-2 text-slate-600">Nilai</td>{zones.map((z) => <td key={z} className="px-1 py-1">{num(`${base}.zones.${z}.value`, `${METRIC_LABEL[metric]} zona ${z}`, { compact: true })}</td>)}</tr>
-              <tr><td className="pr-2 text-slate-600">Kel. usia</td>{zones.map((z) => <td key={z} className="px-1 py-1">{num(`${base}.zones.${z}.age_group_value`, `Kelompok usia zona ${z}`, { compact: true })}</td>)}</tr>
-              {hasToneIndex(metric) && (
-                <tr><td className="pr-2 text-slate-600">Indeks</td>{zones.map((z) => <td key={z} className="px-1 py-1">{num(`${base}.zones.${z}.skin_tone_index`, `Indeks warna kulit zona ${z}`, { compact: true })}</td>)}</tr>
-              )}
-            </tbody>
-          </table>
         </div>
       </div>
     </details>

@@ -125,14 +125,14 @@ isOneToOne: false
                   ]
                 },"customers": {
                   Row: {
-                    "address_text": string | null,"birth_date": string | null,"created_at": string,"display_name": string,"do_not_contact": boolean,"email": string | null,"first_seen_at": string,"gender": string | null,"has_jubelio": boolean,"has_linevu": boolean,"id": string,"notes": string | null,"phone_normalized": string | null,"phone_status": string,"updated_at": string,"wa_consent_at": string | null
+                    "address_text": string | null,"birth_date": string | null,"created_at": string,"display_name": string,"do_not_contact": boolean,"edited_fields": (string)[],"email": string | null,"first_seen_at": string,"gender": string | null,"has_jubelio": boolean,"has_linevu": boolean,"id": string,"notes": string | null,"phone_normalized": string | null,"phone_status": string,"updated_at": string,"wa_consent_at": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "address_text"?: string | null,"birth_date"?: string | null,"created_at"?: string,"display_name": string,"do_not_contact"?: boolean,"email"?: string | null,"first_seen_at"?: string,"gender"?: string | null,"has_jubelio"?: boolean,"has_linevu"?: boolean,"id"?: string,"notes"?: string | null,"phone_normalized"?: string | null,"phone_status"?: string,"updated_at"?: string,"wa_consent_at"?: string | null
+                    "address_text"?: string | null,"birth_date"?: string | null,"created_at"?: string,"display_name": string,"do_not_contact"?: boolean,"edited_fields"?: (string)[],"email"?: string | null,"first_seen_at"?: string,"gender"?: string | null,"has_jubelio"?: boolean,"has_linevu"?: boolean,"id"?: string,"notes"?: string | null,"phone_normalized"?: string | null,"phone_status"?: string,"updated_at"?: string,"wa_consent_at"?: string | null
                   }
                   Update: {
-                    "address_text"?: string | null,"birth_date"?: string | null,"created_at"?: string,"display_name"?: string,"do_not_contact"?: boolean,"email"?: string | null,"first_seen_at"?: string,"gender"?: string | null,"has_jubelio"?: boolean,"has_linevu"?: boolean,"id"?: string,"notes"?: string | null,"phone_normalized"?: string | null,"phone_status"?: string,"updated_at"?: string,"wa_consent_at"?: string | null
+                    "address_text"?: string | null,"birth_date"?: string | null,"created_at"?: string,"display_name"?: string,"do_not_contact"?: boolean,"edited_fields"?: (string)[],"email"?: string | null,"first_seen_at"?: string,"gender"?: string | null,"has_jubelio"?: boolean,"has_linevu"?: boolean,"id"?: string,"notes"?: string | null,"phone_normalized"?: string | null,"phone_status"?: string,"updated_at"?: string,"wa_consent_at"?: string | null
                   }
                   Relationships: [
                     
@@ -519,14 +519,14 @@ isOneToOne: false
                   ]
                 },"skin_analyses": {
                   Row: {
-                    "acne_level": number | null,"consent_confirmed": boolean,"created_at": string,"customer_id": string | null,"dark_circle_level": number | null,"file_hash": string,"id": string,"linevu_birth_date": string | null,"linevu_gender": string | null,"linevu_name": string,"link_status": string,"measured_at": string,"moisture_t_zone": number | null,"moisture_total": number | null,"moisture_u_zone": number | null,"redness_level": number | null,"skin_age": number | null,"skin_tone_level": number | null,"skin_type": string | null,"status": string,"updated_at": string,"uploaded_by": string | null,"verified_by": string | null
+                    "acne_level": number | null,"consent_at": string | null,"consent_confirmed": boolean,"created_at": string,"customer_id": string | null,"dark_circle_level": number | null,"file_hash": string,"id": string,"linevu_birth_date": string | null,"linevu_gender": string | null,"linevu_name": string,"link_status": string,"measured_at": string,"moisture_t_zone": number | null,"moisture_total": number | null,"moisture_u_zone": number | null,"phone_normalized": string | null,"redness_level": number | null,"skin_age": number | null,"skin_tone_level": number | null,"skin_type": string | null,"status": string,"updated_at": string,"uploaded_by": string | null,"verified_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "acne_level"?: number | null,"consent_confirmed"?: boolean,"created_at"?: string,"customer_id"?: string | null,"dark_circle_level"?: number | null,"file_hash": string,"id"?: string,"linevu_birth_date"?: string | null,"linevu_gender"?: string | null,"linevu_name": string,"link_status"?: string,"measured_at": string,"moisture_t_zone"?: number | null,"moisture_total"?: number | null,"moisture_u_zone"?: number | null,"redness_level"?: number | null,"skin_age"?: number | null,"skin_tone_level"?: number | null,"skin_type"?: string | null,"status"?: string,"updated_at"?: string,"uploaded_by"?: string | null,"verified_by"?: string | null
+                    "acne_level"?: number | null,"consent_at"?: string | null,"consent_confirmed"?: boolean,"created_at"?: string,"customer_id"?: string | null,"dark_circle_level"?: number | null,"file_hash": string,"id"?: string,"linevu_birth_date"?: string | null,"linevu_gender"?: string | null,"linevu_name": string,"link_status"?: string,"measured_at": string,"moisture_t_zone"?: number | null,"moisture_total"?: number | null,"moisture_u_zone"?: number | null,"phone_normalized"?: string | null,"redness_level"?: number | null,"skin_age"?: number | null,"skin_tone_level"?: number | null,"skin_type"?: string | null,"status"?: string,"updated_at"?: string,"uploaded_by"?: string | null,"verified_by"?: string | null
                   }
                   Update: {
-                    "acne_level"?: number | null,"consent_confirmed"?: boolean,"created_at"?: string,"customer_id"?: string | null,"dark_circle_level"?: number | null,"file_hash"?: string,"id"?: string,"linevu_birth_date"?: string | null,"linevu_gender"?: string | null,"linevu_name"?: string,"link_status"?: string,"measured_at"?: string,"moisture_t_zone"?: number | null,"moisture_total"?: number | null,"moisture_u_zone"?: number | null,"redness_level"?: number | null,"skin_age"?: number | null,"skin_tone_level"?: number | null,"skin_type"?: string | null,"status"?: string,"updated_at"?: string,"uploaded_by"?: string | null,"verified_by"?: string | null
+                    "acne_level"?: number | null,"consent_at"?: string | null,"consent_confirmed"?: boolean,"created_at"?: string,"customer_id"?: string | null,"dark_circle_level"?: number | null,"file_hash"?: string,"id"?: string,"linevu_birth_date"?: string | null,"linevu_gender"?: string | null,"linevu_name"?: string,"link_status"?: string,"measured_at"?: string,"moisture_t_zone"?: number | null,"moisture_total"?: number | null,"moisture_u_zone"?: number | null,"phone_normalized"?: string | null,"redness_level"?: number | null,"skin_age"?: number | null,"skin_tone_level"?: number | null,"skin_type"?: string | null,"status"?: string,"updated_at"?: string,"uploaded_by"?: string | null,"verified_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -733,6 +733,9 @@ isOneToOne: false
 "can_read":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"cancel_ho_auto_followups":
+{ Args: { "p_customer"?: string }; Returns: number
+                           },
 "create_auto_followups":
 { Args: { "p_max_age"?: string,"p_order_id": string }; Returns: number
                            },
@@ -758,8 +761,14 @@ isOneToOne: false
 "data_quality":
 { Args: { "p_limit"?: number }; Returns: Json
                            },
+"delete_skin_analysis":
+{ Args: { "p_id": string }; Returns: (string)[]
+                           },
 "erase_customer":
 { Args: { "p_id": string }; Returns: Json
+                           },
+"find_customer_by_phone":
+{ Args: { "p_phone": string }; Returns: Json
                            },
 "focus_channels":
 { Args: Record<PropertyKey, never>; Returns: (string)[]
@@ -772,6 +781,9 @@ isOneToOne: false
                            },
 "handle_submission":
 { Args: { "p_id": string,"p_status": string }; Returns: undefined
+                           },
+"ho_customer_ids":
+{ Args: Record<PropertyKey, never>; Returns: string[]
                            },
 "is_admin":
 { Args: Record<PropertyKey, never>; Returns: boolean
@@ -847,6 +859,9 @@ isOneToOne: false
 "security_report":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"skin_analysis_list":
+{ Args: { "p_limit"?: number,"p_offset"?: number,"p_q"?: string }; Returns: Json
+                           },
 "skin_match_candidates":
 { Args: { "p_analysis_id"?: string,"p_name": string,"p_phone"?: string }; Returns: {
               "customer_id": string,"display_name": string,"has_jubelio": boolean,"has_linevu": boolean,"last_order_at": string,"order_count": number,"phone": string,"phone_status": string,"reason": string,"score": number,"strength": string
@@ -892,6 +907,9 @@ isOneToOne: false
                            },
 "unmerge_customers":
 { Args: { "p_merge_id": string }; Returns: string
+                           },
+"update_customer_profile":
+{ Args: { "p": Json,"p_id": string }; Returns: Json
                            },
 "wib_today":
 { Args: Record<PropertyKey, never>; Returns: string

@@ -172,14 +172,19 @@ describe.skipIf(!URL)('RLS & accounts (local Supabase)', () => {
 
   describe('storage skin-photos (private)', () => {
     const path = `test-${run}/pores.webp`;
-    it('ba uploads; developer cannot upload but can get a signed URL', async () => {
+    it('only the server stores photos (LineVu import §6.2); signed-in users get signed URLs; no public access', async () => {
       const blob = new Blob([new Uint8Array([82, 73, 70, 70])], { type: 'image/webp' });
-      expect((await users.ba.client.storage.from('skin-photos').upload(path, blob)).error).toBeNull();
+      expect((await users.ba.client.storage.from('skin-photos').upload(`test-${run}/ba.webp`, blob)).error).not.toBeNull();
       expect((await users.dev.client.storage.from('skin-photos').upload(`test-${run}/x.webp`, blob)).error).not.toBeNull();
-      const { data } = await users.dev.client.storage.from('skin-photos').createSignedUrl(path, 600);
-      expect(data?.signedUrl).toBeTruthy();
-      const { data: pub } = await createClient(URL!, ANON!, opts).storage.from('skin-photos').download(path);
-      expect(pub).toBeNull();
+      expect((await svc.storage.from('skin-photos').upload(path, blob, { contentType: 'image/webp' })).error).toBeNull();
+      try {
+        const { data } = await users.dev.client.storage.from('skin-photos').createSignedUrl(path, 600);
+        expect(data?.signedUrl).toBeTruthy();
+        const { data: pub } = await createClient(URL!, ANON!, opts).storage.from('skin-photos').download(path);
+        expect(pub).toBeNull();
+      } finally {
+        await svc.storage.from('skin-photos').remove([path]);
+      }
     });
   });
 

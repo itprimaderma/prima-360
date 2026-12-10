@@ -71,7 +71,7 @@ export function useStaffNames() {
 const canWrite = (role?: Role) => can(role, 'serve');
 const STATUS_CLS: Record<Followup['status'], string> = {
   planned: 'bg-slate-100 text-slate-700', sent: 'bg-sky-100 text-sky-800', replied: 'bg-violet-100 text-violet-800',
-  bought: 'bg-emerald-100 text-emerald-800', cancelled: 'bg-slate-100 text-slate-500',
+  bought: 'bg-emerald-100 text-emerald-800', cancelled: 'bg-slate-100 text-slate-600',
 };
 const NEXT: Record<Followup['status'], Followup['status'][]> = {
   planned: ['sent', 'cancelled'], sent: ['replied', 'bought', 'cancelled'], replied: ['bought', 'cancelled'], bought: [], cancelled: [],
@@ -112,38 +112,39 @@ export function FollowupCard({ f, customer, showCustomer, today, attribution }: 
   const writable = canWrite(profile?.role);
   const who = (id: string | null) => (id && staff.data?.[id]) || '—';
 
+  // one line says where it came from; the system note (order number) and the message live under "Pesan & detail"
+  const source = f.created_by ? `Dibuat oleh ${who(f.created_by)}` : f.kind === 'rule' ? 'Otomatis dari penjualan' : `Otomatis · ${KIND_LABEL[f.kind]}`;
+  const systemNote = !f.created_by && f.note;
+
   return (
-    <li className="card space-y-3">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
+    <li className="card space-y-2.5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
           {showCustomer && customer && <Link to={`/pelanggan/${customer.id}?tab=followup`} className="font-medium text-navy-600 hover:underline">{customer.name}</Link>}
           <div className="text-sm">
             <span className={overdue ? 'font-medium text-red-700' : ''}>{overdue ? 'Terlambat · ' : ''}{formatDate(f.planned_date)}</span>
             {' · '}{f.products?.name ?? f.product_text ?? 'Tanpa produk'}
           </div>
           <div className="text-xs text-slate-500">
-            {f.created_by ? <>Dibuat oleh {who(f.created_by)}</> : <>Otomatis dari penjualan{f.assigned_to ? ` · untuk ${who(f.assigned_to)}` : ''}</>}
+            {source}{f.assigned_to && !f.created_by ? ` · untuk ${who(f.assigned_to)}` : ''}
             {f.sent_at && ` · terkirim ${formatDateTime(f.sent_at)}`}
             {f.replied_at && ` · dibalas ${formatDateTime(f.replied_at)}`}
             {f.closed_at && ` · selesai ${formatDateTime(f.closed_at)} oleh ${who(f.updated_by)}`}
           </div>
         </div>
-        <StatusBadge status={f.status} />
+        <div className="shrink-0"><StatusBadge status={f.status} /></div>
       </div>
-      {(f.kind !== 'manual' || attribution) && (
-        <div className="flex flex-wrap gap-1.5">
-          {f.kind !== 'manual' && <Badge tone="navy">{KIND_LABEL[f.kind]}</Badge>}
-          {attribution && (
-            <Badge tone="success" title="Pembelian pertama dalam 14 hari setelah follow up terkirim">
-              Membeli {formatDate(attribution.ordered_at)} · Rp{attribution.grand_total.toLocaleString('id-ID')}{attribution.product_match ? ' · produk sesuai' : ''}
-            </Badge>
-          )}
-        </div>
+      {attribution && (
+        <div><Badge tone="success" title="Pembelian pertama dalam 14 hari setelah follow up terkirim">
+          Membeli {formatDate(attribution.ordered_at)} · Rp{attribution.grand_total.toLocaleString('id-ID')}{attribution.product_match ? ' · produk sesuai' : ''}
+        </Badge></div>
       )}
-      {f.note && <p className="text-sm text-slate-700">Catatan: {f.note}</p>}
-      {f.message_text && (
-        <details className="text-sm"><summary className="cursor-pointer text-slate-600">Pesan WhatsApp</summary>
-          <p className="mt-1 rounded-lg bg-slate-50 p-3 whitespace-pre-wrap">{f.message_text}</p></details>
+      {f.note && !systemNote && <p className="text-sm text-slate-700">Catatan: {f.note}</p>}
+      {(f.message_text || systemNote) && (
+        <details className="text-sm"><summary className="cursor-pointer text-slate-600">{f.message_text ? 'Pesan WhatsApp' : 'Detail'}{f.message_text && systemNote ? ' & detail' : ''}</summary>
+          {f.message_text && <p className="mt-1 rounded-lg bg-slate-50 p-3 whitespace-pre-wrap">{f.message_text}</p>}
+          {systemNote && <p className="mt-1 text-xs text-slate-500">{f.note}</p>}
+        </details>
       )}
 
       {writable && NEXT[f.status].length > 0 && (

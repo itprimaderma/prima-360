@@ -5,8 +5,7 @@ import { validateExtraction } from '../../pdf/validate.ts';
 import type { Field, Grade, LinevuExtraction, Metric, SkinType } from '../../pdf/types.ts';
 
 export type Num = number | null;
-export interface ZoneDraft { value: Num; age_group_value: Num; skin_tone_index: Num }
-export interface MetricDraft { avg_value: Num; age_group_avg: Num; grade: Grade | null; level: Num; zones: Record<string, ZoneDraft> }
+export interface MetricDraft { avg_value: Num; age_group_avg: Num; grade: Grade | null; level: Num }
 export interface Draft {
   measured_at: string | null;
   linevu_name: string;
@@ -23,20 +22,16 @@ export interface Draft {
   dark_circle_level: Num;
   metrics: Record<Metric, MetricDraft>;
 }
-/** Draft path (e.g. "skin_age", "metrics.pores.zones.A.value") → reasons to double-check it. */
+/** Draft path (e.g. "skin_age", "metrics.pores.avg_value") → reasons to double-check it. */
 export type Flags = Record<string, string[]>;
 
 const LOW_CONFIDENCE = 0.7;
-export const hasToneIndex = (m: Metric) => METRIC_PAGES.find((p) => p.metric === m)?.indexRow !== undefined;
 export const isSebum = (m: Metric) => m === 'sebum';
 
 export function emptyDraft(): Draft {
   const metrics = {} as Record<Metric, MetricDraft>;
   for (const mp of METRIC_PAGES) {
-    metrics[mp.metric] = {
-      avg_value: null, age_group_avg: null, grade: null, level: null,
-      zones: Object.fromEntries(mp.zones.map((z) => [z, { value: null, age_group_value: null, skin_tone_index: null }])),
-    };
+    metrics[mp.metric] = { avg_value: null, age_group_avg: null, grade: null, level: null };
   }
   return {
     measured_at: null, linevu_name: '', linevu_gender: null, linevu_birth_date: null, skin_age: null,
@@ -52,12 +47,9 @@ const TOP: Record<string, keyof Draft> = {
   moistureTotal: 'moisture_total', moistureTZone: 'moisture_t_zone', moistureUZone: 'moisture_u_zone',
   skinToneLevel: 'skin_tone_level', darkCircleLevel: 'dark_circle_level',
 };
-const SUB: Record<string, string> = {
-  avg: 'avg_value', ageGroupAvg: 'age_group_avg', grade: 'grade', level: 'level',
-  value: 'value', ageGroupValue: 'age_group_value', skinToneIndex: 'skin_tone_index',
-};
+const SUB: Record<string, string> = { avg: 'avg_value', ageGroupAvg: 'age_group_avg', grade: 'grade', level: 'level' };
 
-/** "metrics.pores.zones.A.ageGroupValue" → "metrics.pores.zones.A.age_group_value"; "moistureTotal" → "moisture_total". */
+/** "metrics.pores.ageGroupAvg" → "metrics.pores.age_group_avg"; "moistureTotal" → "moisture_total". */
 export function draftPath(parserPath: string): string {
   const parts = parserPath.split('.');
   if (parts[0] !== 'metrics') return TOP[parts[0]] ?? parserPath;
@@ -85,16 +77,10 @@ export function draftFromExtraction(ex: LinevuExtraction, today = new Date()): {
     md.age_group_avg = take(`${base}.age_group_avg`, m.ageGroupAvg);
     md.grade = take(`${base}.grade`, m.grade);
     md.level = take(`${base}.level`, m.level);
-    for (const z of m.zones) {
-      const zp = `${base}.zones.${z.zone}`;
-      md.zones[z.zone] = {
-        value: take(`${zp}.value`, z.value),
-        age_group_value: take(`${zp}.age_group_value`, z.ageGroupValue),
-        skin_tone_index: take(`${zp}.skin_tone_index`, z.skinToneIndex),
-      };
-    }
   }
   for (const p of validateExtraction(ex, today)) flag(draftPath(p.path), p.message);
+  // spec §8.1: a name read by OCR is always checked by the BA (letters are easy to misread, and it names a person)
+  flag('linevu_name', 'nama hasil baca teks: selalu cocokkan dengan PDF');
   return { draft, flags };
 }
 
@@ -122,11 +108,6 @@ export function draftErrors(d: Draft, today = new Date()): Record<string, string
     num(`${base}.avg_value`, md.avg_value);
     num(`${base}.age_group_avg`, md.age_group_avg);
     if (md.level !== null && (md.level < 1 || md.level > 5)) e[`${base}.level`] = 'Level 1–5';
-    for (const [z, zd] of Object.entries(md.zones)) {
-      num(`${base}.zones.${z}.value`, zd.value);
-      num(`${base}.zones.${z}.age_group_value`, zd.age_group_value);
-      num(`${base}.zones.${z}.skin_tone_index`, zd.skin_tone_index);
-    }
   }
   return e;
 }
@@ -136,29 +117,24 @@ export type Link =
   | { mode: 'new'; display_name: string; phone_normalized: string | null }
   | null;
 
-export function toPayload(d: Draft, o: { id: string; file_hash: string; consent: boolean; photoPaths: Partial<Record<Metric, string>>; link: Link }) {
+export interface ImportMeta { file_hash: string; consent: boolean; phone: string; customer_name: string; link_mode: 'auto' | 'review' }
+
+/** The `data` part sent to the server function linevu-save (validated again there: netlify/lib/linevu.ts). */
+export function toImportData(d: Draft, o: ImportMeta) {
   const { metrics, ...top } = d;
   return {
     ...top,
+    ...o,
     linevu_name: d.linevu_name.trim(),
-    id: o.id,
-    file_hash: o.file_hash,
-    consent_confirmed: o.consent,
-    link: o.link,
-    metrics: METRIC_PAGES.map(({ metric }) => {
+    customer_name: o.customer_name.trim(),
+    metrics: Object.fromEntries(METRIC_PAGES.map(({ metric }) => {
       const m = metrics[metric];
-      return {
-        metric,
+      return [metric, {
         avg_value: m.avg_value, age_group_avg: m.age_group_avg,
         grade: isSebum(metric) ? null : m.grade,
         level: isSebum(metric) ? m.level : null,
-        photo_path: o.photoPaths[metric] ?? null,
-        zones: Object.entries(m.zones).map(([zone_code, z]) => ({
-          zone_code, value: z.value, age_group_value: z.age_group_value,
-          skin_tone_index: hasToneIndex(metric) ? z.skin_tone_index : null,
-        })),
-      };
-    }),
+      }];
+    })),
   };
 }
 

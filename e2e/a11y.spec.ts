@@ -19,7 +19,7 @@ test.beforeAll(async () => {
 });
 test.afterAll(async () => { if (userId) await svc.auth.admin.deleteUser(userId); });
 
-const PATHS = ['/', '/tugas', '/pelanggan', '/isian-qr', '/followup', '/aktivitas-followup', '/unggah-linevu', '/review', '/penjualan',
+const PATHS = ['/', '/tugas', '/pelanggan', '/isian-qr', '/followup', '/aktivitas-followup', '/analisis-kulit', '/analisis-kulit/tambah', '/review', '/penjualan',
   '/template', '/aturan', '/produk', '/sinkronisasi', '/kualitas-data', '/pengguna', '/penyimpanan', '/audit'];
 
 async function scan(page: Page, where: string) {

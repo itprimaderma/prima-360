@@ -64,6 +64,8 @@ createRoot(document.getElementById('root')!).render(
                     const element = <RequireAuth roles={p.roles}>{page(<Page />)}</RequireAuth>;
                     return p.to === '/' ? <Route key={p.to} index element={element} /> : <Route key={p.to} path={p.to.slice(1)} element={element} />;
                   })}
+                  {/* the import page's old address (bookmarks) */}
+                  <Route path="unggah-linevu" element={<Navigate to="/analisis-kulit/tambah" replace />} />
                   <Route path="*" element={<NotFound />} />
                 </Route>
               </Routes>

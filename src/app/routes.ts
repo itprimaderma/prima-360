@@ -26,7 +26,8 @@ export const PAGES: NavItem[] = [
   { to: '/isian-qr', load: () => import('../features/forms/SubmissionsPage').then((m) => ({ default: m.SubmissionsPage })), label: 'Isian formulir QR', tab: 'Isian QR', icon: ClipboardList, roles: ALL, badge: 'forms', keywords: 'qr formulir data lengkap persetujuan whatsapp' },
   { to: '/followup', load: () => import('../features/followups/FollowupsPage').then((m) => ({ default: m.FollowupsPage })), label: 'Follow Up', tab: 'Daftar', icon: MessageCircle, roles: ALL, keywords: 'whatsapp wa pesan' },
   { to: '/aktivitas-followup', load: () => import('../features/followups/ActivityPage').then((m) => ({ default: m.ActivityPage })), label: 'Aktivitas follow up BA', tab: 'Aktivitas BA', icon: Activity, roles: rolesWith('team.all'), keywords: 'kinerja ba follow up dibalas laporan' },
-  { to: '/unggah-linevu', load: () => import('../features/linevu/UploadPage').then((m) => ({ default: m.UploadPage })), label: 'Unggah LineVu', tab: 'Unggah', icon: FileUp, roles: rolesWith('linevu.upload'), keywords: 'pdf analisis kulit upload' },
+  { to: '/analisis-kulit', load: () => import('../features/linevu/AnalysesPage').then((m) => ({ default: m.AnalysesPage })), label: 'Analisis Kulit', tab: 'Daftar', icon: ScanFace, roles: ALL, keywords: 'linevu hasil kulit perbandingan foto' },
+  { to: '/analisis-kulit/tambah', load: () => import('../features/linevu/UploadPage').then((m) => ({ default: m.UploadPage })), label: 'Impor LineVu', tab: 'Impor PDF', icon: FileUp, roles: rolesWith('linevu.upload'), keywords: 'pdf analisis kulit upload unggah' },
   { to: '/review', load: () => import('../features/linevu/ReviewPage').then((m) => ({ default: m.ReviewPage })), label: 'Review LineVu', tab: 'Review', icon: GitMerge, roles: ALL, badge: 'review', keywords: 'cocokkan penggabungan antrean' },
   { to: '/penjualan', load: () => import('../features/sales/SalesPage').then((m) => ({ default: m.SalesPage })), label: 'Penjualan', icon: FileSpreadsheet, roles: rolesWith('sales.view'), keywords: 'ekspor excel laporan omzet harian bulanan tahunan' },
   { to: '/template', load: () => import('../features/followups/TemplatesPage').then((m) => ({ default: m.TemplatesPage })), label: 'Template WA', icon: MessageSquareText, roles: ALL, keywords: 'pesan whatsapp pengaturan' },
@@ -36,6 +37,7 @@ export const PAGES: NavItem[] = [
   { to: '/kualitas-data', load: () => import('../features/data-quality/DataQualityPage').then((m) => ({ default: m.DataQualityPage })), label: 'Kualitas Data', icon: ClipboardCheck, roles: rolesWith('quality.view'), keywords: 'ganda duplikat rapikan pengaturan' },
   { to: '/pengguna', load: () => import('../features/users/UsersPage').then((m) => ({ default: m.UsersPage })), label: 'Pengguna', icon: UserCog, roles: rolesWith('users.manage'), keywords: 'user akun ba kata sandi pengaturan' },
   { to: '/penyimpanan', load: () => import('../features/storage/StoragePage').then((m) => ({ default: m.StoragePage })), label: 'Penyimpanan', icon: HardDrive, roles: rolesWith('storage.view'), keywords: 'storage foto kuota pengaturan' },
+  { to: '/analisis-kulit/:id', load: () => import('../features/linevu/AnalysisPage').then((m) => ({ default: m.AnalysisPage })), label: 'Hasil analisis kulit', icon: ScanFace, roles: ALL, hidden: true },
   { to: '/pelanggan/:id', load: () => import('../features/customers/CustomerPage').then((m) => ({ default: m.CustomerPage })), label: 'Profil pelanggan', icon: Users, roles: ALL, hidden: true },
   { to: '/audit', load: () => import('../features/audit/AuditPage').then((m) => ({ default: m.AuditPage })), label: 'Audit Log', icon: ScrollText, roles: rolesWith('audit.view'), keywords: 'riwayat aktivitas error log pengaturan' },
 ];
@@ -47,7 +49,7 @@ export const SIDEBAR: SideItem[][] = [
     { label: 'Ringkasan', icon: LayoutDashboard, pages: ['/'] },
     { label: 'Pelanggan', icon: Users, pages: ['/pelanggan', '/isian-qr'], badge: 'forms' },
     { label: 'Follow Up', icon: MessageCircle, pages: ['/followup', '/aktivitas-followup'] },
-    { label: 'LineVu', icon: ScanFace, pages: ['/unggah-linevu', '/review'], badge: 'review' },
+    { label: 'Analisis Kulit', icon: ScanFace, pages: ['/analisis-kulit', '/analisis-kulit/tambah', '/review'], badge: 'review' },
     { label: 'Penjualan', icon: FileSpreadsheet, pages: ['/penjualan'] },
   ],
   [

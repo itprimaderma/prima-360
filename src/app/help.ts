@@ -10,6 +10,8 @@ const HELP: Record<string, PageHelp> = {
     tips: [
       'Bagian: follow up jatuh tempo, ulang tahun 7 hari ke depan, member baru, saran follow up otomatis, cek kulit belum belanja, dan pelanggan yang mulai jarang datang.',
       'Tekan nama untuk membuka kartu pelanggan; tombol Follow up menyiapkan pesan WhatsApp.',
+      'Tiap bagian menampilkan 5 teratas; tekan Lihat semua untuk sisanya. Bagian yang kosong dirangkum di bawah.',
+      'Lengkapi data member: tombol Lengkapi membuka form Ubah data langsung di kolom yang masih kosong.',
       'Lewati menyembunyikan tugas itu. Jangan dihubungi menandai pelanggan agar tidak muncul lagi.',
       'BA melihat pelanggannya sendiri bila akunnya sudah ditautkan ke nama penjual di Jubelio.',
     ],
@@ -38,17 +40,37 @@ const HELP: Record<string, PageHelp> = {
     tips: [
       'Saran produk muncul dari hasil LineVu terakhir dan Aturan Otomatis; BA tetap yang memilih.',
       'Buat follow up menyiapkan pesan WhatsApp dari template; kirim dari HP lalu tandai Terkirim.',
-      'Gabungkan dipakai bila orang yang sama tercatat dua kali. Bisa dibatalkan dari Riwayat penggabungan.',
-      'Data kontak berasal dari Jubelio. Perbaiki di Jubelio; perubahan masuk lewat sync berikutnya.',
+      'Ubah data memperbaiki nama, no HP, jenis kelamin, tanggal lahir, email, dan alamat. Data di Jubelio tidak ikut berubah.',
+      'Kolom yang sudah diubah di sini tidak ditimpa sync Jubelio; kolom lain tetap diisi dari Jubelio.',
+      'Pelanggan ganda digabung dari Kualitas Data; bisa dibatalkan dari Riwayat penggabungan.',
     ],
   },
-  '/unggah-linevu': {
-    title: 'Unggah LineVu',
+  '/analisis-kulit': {
+    title: 'Analisis Kulit',
+    intro: 'Hasil LineVu per pelanggan: satu baris per pelanggan dengan pemeriksaan terakhirnya.',
+    tips: [
+      'Cari dengan nama atau nomor HP (0812… atau 62812… sama saja).',
+      'Buka baris untuk melihat hasil terakhir dan membandingkannya dengan tanggal lain.',
+      'Hasil yang belum tertaut ke pelanggan ada di Review.',
+    ],
+  },
+  '/analisis-kulit/tambah': {
+    title: 'Impor LineVu',
     intro: 'Masukkan hasil analisis kulit dari PDF LineVu.',
     tips: [
       'Seret PDF ke kotak unggah. PDF dibaca di perangkat ini dan tidak dikirim ke server.',
       'Periksa angka yang terbaca sebelum menyimpan; angka yang ragu ditandai.',
-      'Tautkan ke pelanggan: pilih kandidat yang diusulkan atau cari manual. Yang belum yakin masuk Review Penggabungan.',
+      'Isi nomor HP: nomor yang sudah dikenal langsung tertaut ke pelanggannya, nomor baru membuat pelanggan baru.',
+      'Nomor dipakai bersama keluarga? Centang pilihannya; hasil masuk Review untuk dicocokkan.',
+    ],
+  },
+  '/analisis-kulit/:id': {
+    title: 'Hasil analisis kulit',
+    intro: 'Pemeriksaan terakhir pelanggan, bisa dibandingkan dengan tanggal lain.',
+    tips: [
+      'Label membaik / memburuk / tetap mengikuti status LineVu (Buruk → Normal → Baik), bukan angkanya.',
+      'Sebum tidak baik atau buruk; perubahannya ditandai "berubah".',
+      'Admin dapat menghapus satu pemeriksaan beserta fotonya; data pelanggan tetap ada.',
     ],
   },
   '/review': {
@@ -82,7 +104,7 @@ const HELP: Record<string, PageHelp> = {
     intro: 'Data yang diisi pelanggan sendiri lewat QR di kasir atau tautan di pesan WhatsApp.',
     tips: [
       'Tampilkan QR di tablet atau cetak dan pasang di kasir.',
-      'Masukkan tanggal lahir dan jenis kelamin ke kontak Jubelio, lalu tekan "Sudah di Jubelio". Sync berikutnya membawa datanya ke aplikasi.',
+      'Masukkan tanggal lahir dan jenis kelamin ke kontak Jubelio, lalu tekan "Sudah di Jubelio". Atau isi langsung di profil pelanggan lewat Ubah data.',
       'Persetujuan WhatsApp tersimpan di aplikasi saat isian ditandai selesai.',
       'Kirim tautan formulir lewat follow up "Lengkapi data member" dengan variabel {link_formulir}.',
     ],
@@ -138,6 +160,7 @@ const HELP: Record<string, PageHelp> = {
 export function helpFor(pathname: string): PageHelp | null {
   if (HELP[pathname]) return HELP[pathname];
   if (/^\/pelanggan\/[^/]+$/.test(pathname)) return HELP['/pelanggan/:id'];
+  if (/^\/analisis-kulit\/[^/]+$/.test(pathname)) return HELP['/analisis-kulit/:id'];
   return null;
 }
 

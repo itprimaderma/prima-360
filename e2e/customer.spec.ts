@@ -33,7 +33,7 @@ async function seedAnalysis(file: string) {
   const id = crypto.randomUUID();
   analysisIds.push(id);
   const { error } = await svc.from('skin_analyses').insert({
-    id, customer_id: customerId, link_status: 'linked', status: 'verified', consent_confirmed: true, file_hash: `e2e-${run}-${file}`,
+    id, customer_id: customerId, link_status: 'linked', status: 'verified', consent_confirmed: true, consent_at: new Date().toISOString(), file_hash: `e2e-${run}-${file}`,
     measured_at: g.measuredAt, linevu_name: NAME, linevu_gender: g.gender, linevu_birth_date: '1995-02-03', skin_age: g.skinAge,
     redness_level: g.rednessLevel, acne_level: g.acneLevel, skin_type: g.skinType, moisture_total: g.moisture[0],
     moisture_t_zone: g.moisture[1], moisture_u_zone: g.moisture[2], skin_tone_level: g.skinToneLevel, dark_circle_level: g.darkCircleLevel,
@@ -78,7 +78,7 @@ test('search a customer, open the 360° profile, see progress charts, comparison
   await page.getByLabel('Username').fill(username);
   await page.getByLabel('Password').fill(PW);
   await page.getByRole('button', { name: 'Masuk' }).click();
-  await expect(page.getByRole('heading', { name: 'Halo, BA Profil' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Halo, BA Profil' })).toBeVisible({ timeout: 15_000 }); // login can be slow on a busy machine
 
   await page.getByRole('link', { name: 'Pelanggan', exact: true }).click();
   await page.getByPlaceholder('Cari nama atau nomor HP…').fill(`kirana uji ${run}`);
@@ -123,5 +123,20 @@ test('search a customer, open the 360° profile, see progress charts, comparison
   await expect(page.getByText('Belum ada transaksi di toko.')).toBeVisible();
   await page.getByRole('tab', { name: 'Ringkasan' }).click();
   await expect(page.getByText('Belum ada follow up.')).toBeVisible();
+
+  // Ubah data (BA and up); the old "Gabungkan" button is gone from the profile
+  await expect(page.getByRole('button', { name: 'Gabungkan' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Ubah data' }).click();
+  const sheet = page.getByRole('dialog', { name: 'Ubah data pelanggan' });
+  await sheet.getByLabel('No HP (WhatsApp)').fill('0812');
+  await sheet.getByRole('button', { name: 'Simpan' }).click();
+  await expect(sheet.getByText('Nomor HP tidak valid (mis. 0812…)')).toBeVisible();
+  await sheet.getByLabel('No HP (WhatsApp)').fill('');
+  await sheet.getByLabel('Alamat').fill('Jl. Uji E2E 7');
+  await page.screenshot({ path: 'test-results/m4-edit.png' });
+  await sheet.getByRole('button', { name: 'Simpan' }).click();
+  await expect(page.getByText('Data pelanggan disimpan')).toBeVisible();
+  await expect(sheet).toHaveCount(0);
+  await expect(page.getByText('Jl. Uji E2E 7')).toBeVisible();
   expect(cspErrors).toEqual([]);
 });

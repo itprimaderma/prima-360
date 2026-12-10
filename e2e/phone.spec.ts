@@ -27,7 +27,7 @@ test('no sideways scrolling on phones', async ({ page }) => {
   await expect(page.getByRole('heading', { name: /Halo, Admin HP/ })).toBeVisible({ timeout: 20_000 });
   const { data } = await svc.from('orders').select('customer_id').eq('channel', 'pos').not('customer_id', 'is', null).order('ordered_at', { ascending: false }).limit(1).single();
   const paths = ['/', '/tugas', '/pelanggan', `/pelanggan/${data!.customer_id}`, '/followup', '/template', '/aturan', '/sinkronisasi',
-    '/pengguna', '/penyimpanan', '/review', '/unggah-linevu', '/kualitas-data', '/audit', '/penjualan', '/isian-qr', '/produk', '/aktivitas-followup'];
+    '/pengguna', '/penyimpanan', '/review', '/analisis-kulit', '/analisis-kulit/tambah', '/kualitas-data', '/audit', '/penjualan', '/isian-qr', '/produk', '/aktivitas-followup'];
   const problems: string[] = [];
   for (const path of paths) {
     await page.goto(path);

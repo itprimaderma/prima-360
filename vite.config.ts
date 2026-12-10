@@ -1,46 +1,58 @@
 import { readFileSync } from 'node:fs';
-import { defineConfig, loadEnv, type Plugin } from 'vite';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { defineConfig, loadEnv, type Connect, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { STAGING_FILE, checkStaging, parseEnv } from './scripts/ops/staging-env.ts';
 
 /**
- * Dev-only stand-in for `netlify dev`: serves netlify/functions/<name>.mts at /.netlify/functions/<name>
- * using the same (Request) => Response signature, with server-side env from .env (never bundled).
+ * Stand-in for `netlify dev`: serves netlify/functions/<name>.mts at /.netlify/functions/<name> using the same
+ * (Request) => Response signature, with server-side env from .env (never bundled). Dev loads functions through
+ * Vite; `vite preview` (E2E) imports them with Node's built-in TypeScript type stripping.
  */
 function netlifyFunctions(env: Record<string, string>): Plugin {
-  return {
-    name: 'netlify-functions-dev',
-    apply: 'serve',
-    configureServer(server) {
-      for (const [k, v] of Object.entries(env)) if (!k.startsWith('VITE_')) process.env[k] ??= v;
-      server.middlewares.use('/.netlify/functions/', async (req, res) => {
-        const name = (req.url ?? '').replace(/^\//, '').split('?')[0];
-        try {
-          const mod = await server.ssrLoadModule(`/netlify/functions/${name}.mts`);
-          const chunks: Buffer[] = [];
-          for await (const c of req) chunks.push(c as Buffer);
-          const request = new Request(`http://${req.headers.host}${req.originalUrl}`, {
-            method: req.method,
-            headers: req.headers as Record<string, string>,
-            body: ['GET', 'HEAD'].includes(req.method ?? '') ? undefined : Buffer.concat(chunks),
-          });
-          const context = { site: { url: `http://${req.headers.host}` } };
-          if (name.endsWith('-background')) {
-            // like Netlify: answer 202 at once and keep working
-            mod.default(request, context).catch((e: unknown) => server.config.logger.error(`[${name}] ${String(e)}`));
-            res.statusCode = 202;
-            return res.end();
-          }
-          const response: Response = await mod.default(request, context);
-          res.statusCode = response.status;
-          response.headers.forEach((v, k) => res.setHeader(k, v));
-          res.end(Buffer.from(await response.arrayBuffer()));
-        } catch (e) {
-          res.statusCode = 500;
-          res.end(JSON.stringify({ error: String(e) }));
+  const handler = (load: (name: string) => Promise<any>, log: (m: string) => void): Connect.NextHandleFunction =>
+    async (req, res) => {
+      const name = (req.url ?? '').replace(/^\//, '').split('?')[0];
+      if (!/^[a-z0-9-]+$/.test(name)) { res.statusCode = 404; return res.end(); }
+      try {
+        const mod = await load(name);
+        const chunks: Buffer[] = [];
+        for await (const c of req) chunks.push(c as Buffer);
+        const request = new Request(`http://${req.headers.host}${req.originalUrl}`, {
+          method: req.method,
+          headers: req.headers as Record<string, string>,
+          body: ['GET', 'HEAD'].includes(req.method ?? '') ? undefined : Buffer.concat(chunks),
+        });
+        const context = { site: { url: `http://${req.headers.host}` } };
+        if (name.endsWith('-background')) {
+          // like Netlify: answer 202 at once and keep working
+          mod.default(request, context).catch((e: unknown) => log(`[${name}] ${String(e)}`));
+          res.statusCode = 202;
+          return res.end();
         }
-      });
+        const response: Response = await mod.default(request, context);
+        res.statusCode = response.status;
+        response.headers.forEach((v, k) => res.setHeader(k, v));
+        res.end(Buffer.from(await response.arrayBuffer()));
+      } catch (e) {
+        res.statusCode = 500;
+        res.end(JSON.stringify({ error: String(e) }));
+      }
+    };
+  const loadEnvIntoProcess = () => { for (const [k, v] of Object.entries(env)) if (!k.startsWith('VITE_')) process.env[k] ??= v; };
+  return {
+    name: 'netlify-functions-local',
+    configureServer(server) {
+      loadEnvIntoProcess();
+      server.middlewares.use('/.netlify/functions/', handler(
+        (name) => server.ssrLoadModule(`/netlify/functions/${name}.mts`), (m) => server.config.logger.error(m)));
+    },
+    configurePreviewServer(server) {
+      loadEnvIntoProcess();
+      server.middlewares.use('/.netlify/functions/', handler(
+        (name) => import(pathToFileURL(resolve('netlify/functions', `${name}.mts`)).href), (m) => server.config.logger.error(m)));
     },
   };
 }

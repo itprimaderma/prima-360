@@ -127,7 +127,7 @@ export function HomePage() {
             hint={t && `${formatNumber(t.month.customers)} pelanggan · ${monthName(-1)}: ${formatNumber(t.prev.orders)}`} />
           <StatTile icon={Wallet} tone="emerald" label="Omzet toko" value={t && compactRp(t.month.revenue)}
             hint={t && `${avgTicket ? `${compactRp(avgTicket)}/transaksi · ` : ''}${monthName(-1)}: ${compactRp(t.prev.revenue)}`} />
-          <StatTile icon={BadgeCheck} tone="brand" label="Member" value={t && formatNumber(t.members)}
+          <StatTile icon={BadgeCheck} tone="navy" label="Member" value={t && formatNumber(t.members)}
             hint={t && `+${formatNumber(t.new_members_month)} bulan ini · ${monthName(-1)}: +${formatNumber(t.new_members_prev)}`} />
           <StatTile icon={TrendingUp} tone="amber" label="Belanja ulang" value={repeatPct === null ? (t ? '—' : undefined) : `${repeatPct}%`}
             hint={t && `${formatNumber(t.repeat_members)} dari ${formatNumber(t.members)} member belanja ≥ 2×`} />
@@ -195,7 +195,7 @@ export function HomePage() {
                         <Link to={`/pelanggan?ba=${b.salesman_id}`} className="truncate font-medium text-navy-600 hover:underline">{b.name}</Link>
                         <span className="tabular-nums text-slate-700">{formatRupiah(b.revenue)}</span>
                       </div>
-                      <div className="mt-1 h-1.5 rounded-full bg-slate-100"><div className="h-full rounded-full bg-brand-300" style={{ width: `${(100 * b.revenue) / max}%` }} /></div>
+                      <div className="mt-1 h-1.5 rounded-full bg-slate-100"><div className="h-full rounded-full bg-navy-500" style={{ width: `${(100 * b.revenue) / max}%` }} /></div>
                       <div className="mt-0.5 text-xs text-slate-500">{formatNumber(b.orders)} transaksi · {formatNumber(b.customers)} pelanggan</div>
                     </div>
                   </li>

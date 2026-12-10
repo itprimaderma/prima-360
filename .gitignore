@@ -12,3 +12,9 @@ dist/
 public/ocr/
 test-results/
 playwright-report/
+
+# reference vendor bundle from the LineVu import spec (not used: assets are self-hosted from npm)
+docs/fitur-linevu-import/vendor/
+
+# TypeScript incremental build cache
+*.tsbuildinfo

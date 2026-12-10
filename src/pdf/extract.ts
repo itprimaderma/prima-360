@@ -9,7 +9,7 @@ import {
   COVER, TOTAL1, TOTAL2, METRIC_PAGES, METRIC_COMMON, SKIN_TONE_PAGE, PAGE_COUNT,
   BAR_WIDTH_RATIO, BAR_LABEL_BAND, type MetricPage, type CircleRow,
 } from './template.ts';
-import type { Field, Grade, LinevuExtraction, MetricResult, SkinType, ZoneValue, Metric } from './types.ts';
+import type { Field, Grade, LinevuExtraction, MetricResult, SkinType, Metric } from './types.ts';
 
 const field = <T>(value: T | null, confidence: number, issues: string[] = []): Field<T> => ({
   value,
@@ -86,16 +86,9 @@ export function chartGlyphs(page: Img, mp: MetricPage, s: number) {
 // ---- Pages ------------------------------------------------------------------------
 
 function extractMetric(page: Img, mp: MetricPage, s: number, refs: DigitRef[]): MetricResult {
-  const { bars, spacing, issues } = chartGlyphs(page, mp, s);
+  // Only the Avg bar is read (zones are not stored, spec §7); it cross-checks the Avg box and gives the age-group average.
+  const { bars, issues } = chartGlyphs(page, mp, s);
   const num = (g: Component[]) => readGlyphNumber(page, g, refs);
-  const zones: ZoneValue[] = mp.zones.map((zone, i) => {
-    const z: ZoneValue = { zone, value: num(bars[i].measured), ageGroupValue: num(bars[i].age) };
-    if (mp.indexRow) {
-      const r = { x: bars[i].c - spacing / 2 + s, y: mp.indexRow.y * s, w: spacing - 2 * s, h: mp.indexRow.h * s };
-      z.skinToneIndex = num(digitGlyphs(page, r, s, 14));
-    }
-    return z;
-  });
   const last = bars[bars.length - 1];
   const chartAvg = num(last.measured);
   const boxAvg = num(digitGlyphs(page, scaleRect(METRIC_COMMON.avgBox, s), s));
@@ -111,7 +104,6 @@ function extractMetric(page: Img, mp: MetricPage, s: number, refs: DigitRef[]): 
     ageGroupAvg: num(last.age),
     grade: isSebum ? null : choice<Grade>(page, mp.grade, s, ['good', 'normal', 'bad']),
     level: isSebum ? choice(page, mp.grade, s, levels(5)) : null,
-    zones,
   };
 }
 
@@ -130,10 +122,32 @@ function skinType(page: Img, s: number): Field<SkinType> {
   return near < 6 ? field(t, 0.5, ['titik dekat batas area']) : field(t, 0.95);
 }
 
-async function moisture(ocr: Ocr, page: Img, r: Rect, s: number): Promise<Field<number>> {
+/**
+ * Moisture box ("18% / 30%"): the digits before the first '%' read by the glyph classifier. The '%' is a full-height
+ * slash followed by a small circle; everything left of it is the value.
+ */
+export function moistureGlyphs(page: Img, r: Rect, s: number, refs: DigitRef[]): Field<number> {
+  const g = digitGlyphs(page, scaleRect(r, s), s, 20);
+  if (!g.length) return field<number>(null, 0);
+  const hMax = Math.max(...g.map((c) => c.y1 - c.y0 + 1));
+  const pct = g.findIndex((_, i) => i + 1 < g.length && g[i + 1].y1 - g[i + 1].y0 + 1 < 0.7 * hMax);
+  return pct < 1 ? field<number>(null, 0, ['tanda % tidak ditemukan']) : readGlyphNumber(page, g.slice(0, pct), refs);
+}
+
+/**
+ * Two independent reads (Tesseract and the glyph classifier) must agree; otherwise the field is flagged.
+ * Seen in the browser: Tesseract read "11%" as "1%" with high confidence (4.pdf).
+ */
+async function moisture(ocr: Ocr, page: Img, r: Rect, s: number, refs: DigitRef[]): Promise<Field<number>> {
+  const glyph = moistureGlyphs(page, r, s, refs); // before the await: the page may leave the cache meanwhile
   const res = await readText(ocr, page, r, s, 'percent');
-  const m = res.text.match(/^(\d{1,2})\s*%/);
-  return field(m ? Number(m[1]) : null, res.confidence);
+  const m = res.text.match(/^(\d{1,3})\s*%/);
+  const o = m ? Number(m[1]) : null, gv = glyph.value;
+  if (o !== null && o === gv) return field(o, Math.max(res.confidence, glyph.confidence));
+  if (o === null && gv === null) return field<number>(null, 0);
+  if (o === null) return withIssue(glyph, 'teks tidak terbaca, cek dengan PDF');
+  if (gv === null) return withIssue(field(o, res.confidence), 'jumlah digit tidak bisa dicek');
+  return field(glyph.confidence >= 0.7 ? gv : o, 0.4, [`terbaca ${o} atau ${gv}, cek dengan PDF`]);
 }
 
 // ---- Entry points ----------------------------------------------------------------
@@ -162,26 +176,25 @@ export interface ExtractOutput {
 
 export async function extractLinevu(
   pages: PageSource, ocr: Ocr, s: number, refs: DigitRef[] = DIGIT_REFS, onPage?: (pageNo: number) => void,
+  /** each face photo as soon as its page is read (the browser compresses it while the next pages are read) */
+  onPhoto?: (metric: Metric, photo: Img) => void,
 ): Promise<ExtractOutput> {
   const at = async (n: number) => { onPage?.(n); return getPage(pages, n); };
   const cover = await at(1);
 
-  const dateRes = await readText(ocr, cover, COVER.date, s, 'date');
-  const nameRes = await readText(ocr, cover, COVER.name, s, 'text');
-  const genderRes = await readText(ocr, cover, COVER.gender, s, 'text');
-  const ageRes = await readText(ocr, cover, COVER.age, s, 'text');
-  const birth = parseUsDate(ageRes.text.match(/\(([^)]*)\)/)?.[1] ?? ageRes.text);
-  const gender = /fem/i.test(genderRes.text) ? 'female' : /male/i.test(genderRes.text) ? 'male' : null;
+  // OCR is queued (crops are taken now) and awaited at the end, so it runs while the next pages render.
+  const dateP = readText(ocr, cover, COVER.date, s, 'date');
+  const nameP = readText(ocr, cover, COVER.name, s, 'text');
+  const genderP = readText(ocr, cover, COVER.gender, s, 'text');
+  const ageP = readText(ocr, cover, COVER.age, s, 'text');
 
-  // page 2: totals (OCR for moisture happens while the page is at hand)
+  // page 2: totals
   const total1 = await at(2);
   const skinAge = readGlyphNumber(total1, digitGlyphs(total1, scaleRect(TOTAL1.skinAge, s), s, 20), refs);
   const rednessLevel = choice(total1, TOTAL1.redness, s, levels(5));
   const acneLevel = choice(total1, TOTAL1.acne, s, levels(5));
   const skinTypeF = skinType(total1, s);
-  const moistureTotal = await moisture(ocr, total1, TOTAL1.moisture.total, s);
-  const moistureTZone = await moisture(ocr, total1, TOTAL1.moisture.t_zone, s);
-  const moistureUZone = await moisture(ocr, total1, TOTAL1.moisture.u_zone, s);
+  const moistureP = Promise.all([TOTAL1.moisture.total, TOTAL1.moisture.t_zone, TOTAL1.moisture.u_zone].map((r) => moisture(ocr, total1, r, s, refs)));
   const tone3 = choice(await at(3), TOTAL2.skinTone, s, levels(6));
 
   const metrics: MetricResult[] = [];
@@ -192,11 +205,17 @@ export async function extractLinevu(
     const page = await at(mp.page);
     metrics.push(extractMetric(page, mp, s, refs));
     photos[mp.metric] = crop(page, inkBox(page, scaleRect(METRIC_COMMON.photoSearch, s)));
+    onPhoto?.(mp.metric, photos[mp.metric]!);
     if (mp.metric === 'skin_tone') {
       tone13 = choice(page, SKIN_TONE_PAGE.skinTone, s, levels(6));
       darkCircleLevel = choice(page, SKIN_TONE_PAGE.darkCircles, s, levels(4));
     }
   }
+
+  const [dateRes, nameRes, genderRes, ageRes] = await Promise.all([dateP, nameP, genderP, ageP]);
+  const [moistureTotal, moistureTZone, moistureUZone] = await moistureP;
+  const birth = parseUsDate(ageRes.text.match(/\(([^)]*)\)/)?.[1] ?? ageRes.text);
+  const gender = /fem/i.test(genderRes.text) ? 'female' : /male/i.test(genderRes.text) ? 'male' : null;
 
   const skinToneLevel = tone3.value !== null && tone13.value !== null && tone3.value !== tone13.value
     ? withIssue(tone3, `hal. 3 = ${tone3.value}, hal. 13 = ${tone13.value}`, 0.4)

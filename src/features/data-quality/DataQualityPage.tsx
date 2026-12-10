@@ -6,7 +6,7 @@ import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { CalendarX2, CheckCircle2, ChevronDown, ClipboardCheck, Copy, GitMerge, PhoneOff, Receipt, UserRoundX, Users2, VenusAndMars, type LucideIcon } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
-import { formatDate, formatDateTime, formatNumber, formatRupiah } from '../../lib/format';
+import { formatDate, formatDateTime, formatNumber, formatRupiah, formatPhone } from '../../lib/format';
 import { Badge, DataTable, Notice, PageHeader, Spinner, td, th } from '../../components/ui';
 import { MergeSheet } from '../customers/MergeSheet';
 
@@ -95,7 +95,7 @@ function DupTable({ rows, onMerge }: { rows: Dup[]; onMerge?: (d: Dup) => void }
   const side = (x: DupSide) => (
     <div>
       <Link to={`/pelanggan/${x.id}`} className="font-medium text-navy-600 hover:underline">{x.name}</Link>
-      <div className="flex flex-wrap items-center gap-1 text-xs text-slate-500"><span className="tabular-nums">{x.phone ?? 'tanpa HP'}</span>
+      <div className="flex flex-wrap items-center gap-1 text-xs text-slate-500"><span className="tabular-nums">{formatPhone(x.phone) ?? 'tanpa HP'}</span>
         {x.has_jubelio && <Badge tone="info">Jubelio</Badge>}{x.has_linevu && <Badge tone="violet">LineVu</Badge>}</div>
     </div>
   );
@@ -149,7 +149,7 @@ function PeopleTable({ rows, showContacts }: { rows: Person[]; showContacts?: bo
         {rows.map((p) => (
           <tr key={p.id} className="hover:bg-slate-50/60">
             <td className={td}><Link to={`/pelanggan/${p.id}`} className="font-medium text-navy-600 hover:underline">{p.name}</Link></td>
-            <td className={`${td} tabular-nums`}>{p.phone ?? '—'}</td>
+            <td className={`${td} tabular-nums`}>{formatPhone(p.phone) ?? '—'}</td>
             <td className={td}>{showContacts ? (p.contacts ?? []).join(' · ') : formatDate(p.last_order)}</td>
           </tr>
         ))}

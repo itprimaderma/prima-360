@@ -1,5 +1,6 @@
 // App shell: short sidebar (full ≥ lg, icon rail on tablets, drawer on phones), tabs for menu items with several pages,
 // top bar with quick customer search.
+import { formatPhone } from '../lib/format';
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
@@ -81,7 +82,7 @@ function Nav({ role, compact, onNavigate }: { role: Role; compact?: boolean; onN
   );
 }
 
-/** Tabs for menu items that hold several pages (LineVu: Unggah / Review; Pengaturan: Template, Aturan, …). */
+/** Tabs for menu items that hold several pages (Analisis Kulit: Daftar / Impor PDF / Review; Pengaturan: Template, Aturan, …). */
 function SectionTabs({ role }: { role: Role }) {
   const { pathname } = useLocation();
   const counts = useNavCounts(role).data;
@@ -92,7 +93,7 @@ function SectionTabs({ role }: { role: Role }) {
   return (
     <nav aria-label={item.label} className="-mt-1 mb-3 flex gap-1 overflow-x-auto border-b border-slate-200">
       {pages.map((p) => {
-        const active = onPath(pathname, p.to);
+        const active = pathname === p.to; // exact: /analisis-kulit/tambah is not also "Daftar"
         const n = p.badge ? counts?.[p.badge] ?? 0 : 0;
         return (
           <Link key={p.to} to={p.to} aria-current={active ? 'page' : undefined} onMouseEnter={() => void p.load()} onFocus={() => void p.load()}
@@ -161,9 +162,9 @@ function QuickSearch() {
                 <Avatar name={h.display_name} size="sm" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium">{h.display_name}</span>
-                  <span className="block text-xs text-slate-500 tabular-nums">{h.phone ?? (h.phone_status === 'masked' ? 'HP tersamar' : 'Tanpa HP')}</span>
+                  <span className="block text-xs text-slate-500 tabular-nums">{formatPhone(h.phone) ?? (h.phone_status === 'masked' ? 'HP tersamar' : 'Tanpa HP')}</span>
                 </span>
-                {h.member_since && <BadgeCheck className="size-4 text-brand-700" aria-label="Member" />}
+                {h.member_since && <BadgeCheck className="size-4 text-navy-500" aria-label="Member" />}
               </li>
             ))}
           </ul>

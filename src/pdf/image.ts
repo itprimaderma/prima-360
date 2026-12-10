@@ -12,6 +12,18 @@ export interface Rect {
   h: number;
 }
 
+/**
+ * A page-sized image that is white except for `part`, placed at whole-pixel offset (x0, y0).
+ * Lets the extractor keep page coordinates while only a region of the page was rendered.
+ */
+export function placeOnPage(width: number, height: number, part: Img, x0: number, y0: number): Img {
+  const data = new Uint8ClampedArray(width * height * 4).fill(255);
+  const w = Math.min(part.width, width - x0);
+  for (let y = 0; y < part.height && y0 + y < height; y++)
+    data.set(part.data.subarray(y * part.width * 4, (y * part.width + w) * 4), ((y0 + y) * width + x0) * 4);
+  return { width, height, data };
+}
+
 export function crop(img: Img, r: Rect): Img {
   const x0 = Math.max(0, Math.round(r.x));
   const y0 = Math.max(0, Math.round(r.y));

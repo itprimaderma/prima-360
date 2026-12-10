@@ -4,7 +4,7 @@ import { can } from '../../domain/permissions';
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { BadgeCheck, CalendarPlus, MessageCircle, ScanFace, ShoppingBag, Sparkles, StickyNote, UserRound } from 'lucide-react';
-import { formatDate, formatRupiah } from '../../lib/format';
+import { formatDate, formatRupiah, formatPhone } from '../../lib/format';
 import { METRIC_LABEL, SKIN_TYPE_LABEL } from '../../domain/skin-labels';
 import { recommendProducts, RFM } from '../../domain/recommend';
 import { Avatar, Badge, Notice, Sheet, Skeleton } from '../../components/ui';
@@ -68,9 +68,9 @@ function QuickView({ id, onClose }: { id: string; onClose: () => void }) {
               <Avatar name={d.customer.display_name} size="lg" />
               <div className="min-w-0">
                 <div className="truncate text-lg font-semibold">{d.customer.display_name}</div>
-                <div className="text-sm text-slate-500 tabular-nums">{d.customer.phone ?? (d.customer.phone_status === 'masked' ? 'HP tersamar' : 'Tanpa HP')}</div>
+                <div className="text-sm text-slate-500 tabular-nums">{formatPhone(d.customer.phone) ?? (d.customer.phone_status === 'masked' ? 'HP tersamar' : 'Tanpa HP')}</div>
                 <div className="mt-1.5 flex flex-wrap gap-1">
-                  {d.stats.member_since && <Badge tone="brand"><BadgeCheck className="size-3" aria-hidden />Member sejak {formatDate(d.stats.member_since)}</Badge>}
+                  {d.stats.member_since && <Badge tone="navy"><BadgeCheck className="size-3" aria-hidden />Member sejak {formatDate(d.stats.member_since)}</Badge>}
                   {d.customer.rfm_segment && <Badge tone={RFM[d.customer.rfm_segment].tone} title={RFM[d.customer.rfm_segment].hint}>{RFM[d.customer.rfm_segment].label}</Badge>}
                   {d.customer.do_not_contact && <Badge tone="danger">Jangan dihubungi</Badge>}
                 </div>

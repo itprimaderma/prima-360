@@ -115,3 +115,19 @@ export const SKIN_TONE_PAGE = {
 export const BAR_WIDTH_RATIO = 0.36;
 /** Text above a bar sits within this many base px of the bar top. */
 export const BAR_LABEL_BAND = 24;
+
+// ---- Render regions -----------------------------------------------------------------
+/**
+ * Area of each page that the extractor reads (base px, with margin). Only this part is rendered (spec §10 stage 1:
+ * ≤ 3 s per PDF); everything outside it stays white. Offsets are whole render pixels, so the pixels inside are
+ * identical to a full-page render. Must cover every rect/row above; the golden test renders through these regions.
+ */
+const METRIC_REGION: Rect = { x: 105, y: 230, w: 720, h: 570 }; // face photo, Avg box, grade row, chart + zone labels
+export const PAGE_REGIONS: Record<number, Rect> = {
+  1: { x: 200, y: 450, w: 630, h: 460 }, // title, date, name, gender, age
+  2: { x: 320, y: 190, w: 400, h: 870 }, // skin age, redness, acne, skin-type chart, moisture
+  3: { x: 285, y: 790, w: 415, h: 40 }, // skin-tone row
+  ...Object.fromEntries(METRIC_PAGES.map((mp) => [mp.page, mp.metric === 'skin_tone'
+    ? { ...METRIC_REGION, h: 785 } // + dark-circle and skin-tone rows
+    : METRIC_REGION])),
+};

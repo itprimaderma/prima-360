@@ -27,7 +27,7 @@ Perintah lain:
 | Perintah | Fungsi |
 |---|---|
 | `npm test` | Unit test + uji RLS dan mesin sync (jika Supabase lokal berjalan) |
-| `npm run test:e2e` | Uji browser (Playwright + Chrome terpasang) terhadap build production dengan CSP `netlify.toml` dan Supabase lokal: unggah 2 PDF contoh (= set data emas) dan profil 360° (grafik, pembanding, foto). Screenshot di `test-results/` |
+| `npm run test:e2e` | Uji browser (Playwright + Chrome terpasang) terhadap build production dengan CSP `netlify.toml` dan Supabase lokal: impor 2 PDF contoh (= set data emas), daftar & perbandingan analisis kulit, hapus (admin), dan profil 360° (grafik, foto). Screenshot di `test-results/` |
 | `npm run test:golden` | Uji parser PDF pada set data emas (jika `fixtures-private/` ada); dipisah karena OCR berat membuat uji Supabase lokal tidak stabil |
 | `npm run typecheck` | Pemeriksaan TypeScript |
 | `npm run db:reset` | Buat ulang DB lokal dari `supabase/migrations` (data lokal hilang) |
@@ -75,14 +75,24 @@ e2e/            Playwright (alur, peran, rute, aksesibilitas, HP)
 - Satu pelanggan per nomor HP valid; pembeli marketplace (nomor tersamar) menjadi pelanggan sendiri per kontak.
 - Order yang detailnya gagal diambil dicoba lagi di sync berikutnya. Run yang macet > 20 menit ditandai gagal.
 
-## Unggah LineVu (M3)
+## Analisis Kulit LineVu (impor PDF, Des 2026)
 
-- PDF dibaca **di browser** (pdf.js + Tesseract dengan aset sendiri di `/ocr`, disalin otomatis oleh
-  `scripts/dev/copy-ocr-assets.ts`); PDF tidak pernah dikirim ke server. Halaman dirender satu per satu agar ringan di tablet.
-- BA memeriksa nilai (kuning = perlu dicek, merah = tidak valid), mencentang persetujuan, lalu menautkan ke pelanggan
-  (kandidat Kuat / Perlu dicek / Lemah), membuat pelanggan baru, atau "Tautkan nanti" (masuk Review Penggabungan).
-- Simpan = 11 foto WebP ke bucket privat + satu transaksi `save_skin_analysis`. Gagal di tengah → foto dibersihkan.
-- Butuh browser yang bisa membuat WebP (Chrome / Edge / Firefox; Safari lama tidak).
+Spesifikasi: [docs/fitur-linevu-import/SPEK-FITUR-IMPOR-LINEVU.md](docs/fitur-linevu-import/SPEK-FITUR-IMPOR-LINEVU.md).
+Menu *Analisis Kulit* = tab Daftar (`/analisis-kulit`), Impor PDF (`/analisis-kulit/tambah`, BA ke atas) dan Review.
+
+- **Impor**: PDF dibaca **di browser** (pdf.js + Tesseract dengan aset sendiri di `/ocr`, disalin otomatis oleh
+  `scripts/dev/copy-ocr-assets.ts`); PDF tidak pernah dikirim ke server. Hanya area yang dibaca yang dirender; ±3 detik per PDF.
+  Kolom ragu kuning, nama hasil OCR selalu ditandai; nilai per zona wajah tidak dibaca. No HP wajib: nomor yang dikenal
+  langsung tertaut, nomor baru membuat pelanggan baru, "nomor dipakai keluarga" masuk Review. Persetujuan customer wajib.
+- **Simpan** lewat fungsi `linevu-save` (`netlify/functions/linevu-save.mts`): validasi ulang semua isian, 11 foto diperiksa
+  (WebP asli, ≤ 500 KB, ≤ 1000 px) lalu di-encode ulang dengan sharp ke `<id>/<uuid>.webp`, kemudian satu transaksi
+  `save_skin_analysis`. PDF yang sama dua kali → 409 dengan tautan ke hasil lama. Gagal di tengah → foto dibersihkan.
+- **Daftar** (`skin_analysis_list`): satu baris per pelanggan, pemeriksaan terakhir + jumlah, cari nama/HP.
+- **Detail** (`/analisis-kulit/:id`): selalu pemeriksaan terakhir; pemeriksaan lama dibuka sebagai `?banding=<id>`.
+  Per metrik status & angka sebelum → sesudah, foto berdampingan, label membaik/memburuk/tetap/berubah menurut status
+  LineVu saja (`src/domain/skin-verdict.ts`). Fitzpatrick Tipe I–VI, lingkar hitam Level 1 hijau … 4 merah.
+- **Hapus** (admin): `delete_skin_analysis` menghapus baris dalam satu transaksi, lalu fotonya; pelanggan tetap.
+- Butuh browser yang bisa membuat WebP (Chrome / Edge / Firefox; Safari lama tidak) dan HTTPS (`crypto.subtle`).
 
 ## Profil pelanggan (M4)
 
@@ -133,7 +143,7 @@ e2e/            Playwright (alur, peran, rute, aksesibilitas, HP)
 
 ## Sprint 3 — data rapi, admin, kemudahan pakai, operasional
 
-- **Gabung pelanggan** (FR-M3, `merge_customers` / `unmerge_customers`): tombol *Gabungkan* di profil dan di
+- **Gabung pelanggan** (FR-M3, `merge_customers` / `unmerge_customers`): dari
   Kualitas Data → *Kemungkinan pelanggan ganda* (nama mirip ≥ 80%, salah satunya tanpa nomor valid). Order, kontak Jubelio,
   hasil LineVu, follow up pindah; field kosong diisi; bisa **dibatalkan** dari *Riwayat penggabungan*. Sync berikutnya
   tidak membuat ulang pelanggan yang sudah digabung.
@@ -168,7 +178,7 @@ e2e/            Playwright (alur, peran, rute, aksesibilitas, HP)
 
 ### Penyederhanaan tampilan (Des 2026)
 
-- **Menu ringkas** (`src/app/routes.ts`): 7 menu. *LineVu* = tab Unggah + Review; *Pengaturan* = tab Template WA, Aturan,
+- **Menu ringkas** (`src/app/routes.ts`): 7 menu. *Analisis Kulit* = tab Daftar + Impor PDF + Review; *Pengaturan* = tab Template WA, Aturan,
   Sinkronisasi, Kualitas Data, Pengguna, Penyimpanan, Audit Log (tab sesuai peran). Alamat lama tetap berlaku.
 - **Ringkasan**: angka utama, grafik omzet, Kinerja BA, Segmen, Follow up → pembelian; kartu kulit hanya bila ada data.
 - **Profil 3 tab**: Ringkasan (termasuk daftar follow up), Riwayat (linimasa / tabel transaksi), Analisis Kulit;
@@ -206,6 +216,31 @@ yang belum dibaca; item yang sudah ditangani hilang sendiri.
   tanpa nomor valid dilewati; sync ulang tidak membuat duplikat (indeks unik aturan + order).
 - Manual tetap ada: tombol **Tambah follow up** di halaman Follow Up (pilih pelanggan), dari profil, dan dari Tugas.
 - Aturan tanpa tanda otomatis tetap menjadi saran di Tugas Hari Ini.
+- **Pelanggan HO** (salah satu kontak Jubelio berkategori "Pelanggan HO", `ho_customer_ids()`): tanpa follow up produk.
+  Tidak dibuatkan follow up otomatis setelah belanja, dan tidak muncul di "Saran follow up otomatis" maupun "Cek kulit,
+  belum belanja". Follow up otomatis yang masih direncanakan dibatalkan saat kontaknya menjadi HO (sync/gabung).
+  Ulang tahun, member baru, lengkapi data, "Perlu perhatian", dan follow up manual tetap ada.
+
+## Ubah data pelanggan (Des 2026)
+
+- Tombol **Ubah data** di profil pelanggan (BA ke atas; developer hanya membaca): nama, no HP, jenis kelamin, tanggal lahir,
+  email, alamat. Disimpan lewat `update_customer_profile` yang memvalidasi semua kolom dan menolak nomor milik pelanggan lain.
+- Data di Jubelio **tidak** diubah. Kolom yang diubah dicatat di `customers.edited_fields` dan tidak ditimpa sync Jubelio
+  (`sync_upsert_contacts`, `sync_contact_details`); kolom lain tetap diisi dari Jubelio.
+- Ganti nomor tidak membuat pelanggan ganda: kontak Jubelio tetap tertaut ke pelanggan yang sama.
+- Audit `customer_edit` hanya mencatat nama kolom, bukan isinya. Tombol *Gabungkan* di profil dihapus; penggabungan tetap
+  dari Kualitas Data dan bisa dibatalkan dari *Riwayat penggabungan*.
+
+## Perbaikan UI/UX (Des 2026)
+
+- **Tugas Hari Ini**: tiap bagian menampilkan 5 teratas (follow up jatuh tempo 8) dengan *Lihat semua*; bagian kosong
+  dirangkum dalam satu baris; tombol di tiap baris tidak lagi coral. *Lengkapi data member* punya tombol **Lengkapi** yang
+  membuka form Ubah data langsung di kolom yang kosong (juga di kotak Kelengkapan data di profil).
+- **Kartu Follow Up** lebih ringkas: sumber cukup satu baris, nomor order dan pesan WhatsApp di *Pesan WhatsApp & detail*,
+  status selalu di kanan atas.
+- **Warna**: coral hanya untuk aksi dan tanda brand; penanda *Member*, grafik Kinerja BA, dan jumlah per bagian memakai navy,
+  agar tidak terbaca sebagai peringatan. Tombol nonaktif berwarna abu-abu.
+- **Nomor HP** ditampilkan `0822-3048-2273` (`formatPhone`); judul halaman di HP tidak lagi terdesak tombol.
 
 ## Peran pengguna (Des 2026)
 

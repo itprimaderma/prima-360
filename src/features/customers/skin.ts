@@ -1,5 +1,6 @@
 // §6.6 "Analisis Kulit": grouping per subject, chart series and two-date comparison. Pure, unit-tested.
 import type { Grade, Metric, SkinType } from '../../pdf/types';
+import { byMeasured } from '../../domain/skin-verdict';
 
 export interface ZoneRow { zone_code: string; value: number | null; age_group_value: number | null; skin_tone_index: number | null }
 export interface MetricRow {
@@ -7,7 +8,7 @@ export interface MetricRow {
   photo_path: string | null; skin_metric_zones: ZoneRow[];
 }
 export interface AnalysisRow {
-  id: string; measured_at: string; linevu_name: string; linevu_birth_date: string | null; linevu_gender: string | null;
+  id: string; measured_at: string; created_at?: string; customer_id?: string | null; linevu_name: string; linevu_birth_date: string | null; linevu_gender: string | null;
   skin_age: number | null; skin_type: SkinType | null; redness_level: number | null; acne_level: number | null;
   moisture_total: number | null; moisture_t_zone: number | null; moisture_u_zone: number | null;
   skin_tone_level: number | null; dark_circle_level: number | null; skin_metrics: MetricRow[];
@@ -28,7 +29,7 @@ export function groupBySubject(rows: AnalysisRow[]): Subject[] {
   }
   return [...groups.entries()]
     .map(([key, list]) => {
-      const analyses = [...list].sort((a, b) => a.measured_at.localeCompare(b.measured_at));
+      const analyses = [...list].sort(byMeasured);
       const last = analyses[analyses.length - 1];
       return { key, name: last.linevu_name, birthDate: last.linevu_birth_date, analyses };
     })

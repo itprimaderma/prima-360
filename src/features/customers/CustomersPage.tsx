@@ -8,7 +8,7 @@ import { BadgeCheck, ChevronLeft, ChevronRight, Download, Search, SlidersHorizon
 import { downloadText, toCsv } from '../../lib/csv';
 import { useToast } from '../../components/toast';
 import { supabase } from '../../lib/supabase';
-import { formatDate, formatNumber, formatRupiah } from '../../lib/format';
+import { formatDate, formatNumber, formatRupiah, formatPhone } from '../../lib/format';
 import { SKIN_TYPE_LABEL } from '../../domain/skin-labels';
 import type { Channel } from '../../domain/jubelio-map';
 import type { SkinType } from '../../pdf/types';
@@ -242,7 +242,7 @@ export function CustomersPage() {
               <tr key={c.id} className="hover:bg-slate-50/70">
                 <td className={td}>
                   <span className="flex items-center gap-1"><Link to={`/pelanggan/${c.id}`} className="font-medium text-navy-600 hover:underline">{c.display_name}</Link><Member c={c} /></span>
-                  <div className="text-xs text-slate-500 tabular-nums">{c.phone ?? (c.phone_status === 'masked' ? 'HP tersamar' : 'Tanpa HP')}</div>
+                  <div className="text-xs text-slate-500 tabular-nums">{formatPhone(c.phone) ?? (c.phone_status === 'masked' ? 'HP tersamar' : 'Tanpa HP')}</div>
                 </td>
                 <td className={td}><Segment c={c} /></td>
                 <td className={`${td} text-right tabular-nums`}>{formatNumber(c.order_count)}</td>
@@ -272,7 +272,7 @@ export function CustomersPage() {
 /** Member = a check mark next to the name (instead of another badge). */
 function Member({ c }: { c: Row }) {
   if (!c.member_since) return null;
-  return <BadgeCheck className="size-4 shrink-0 text-brand-700" aria-label={`Member sejak ${formatDate(c.member_since)}`}><title>{`Member sejak ${formatDate(c.member_since)}`}</title></BadgeCheck>;
+  return <BadgeCheck className="size-4 shrink-0 text-navy-500" aria-label={`Member sejak ${formatDate(c.member_since)}`}><title>{`Member sejak ${formatDate(c.member_since)}`}</title></BadgeCheck>;
 }
 
 /** One status per customer: "do not contact" wins over the RFM segment. */

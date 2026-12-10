@@ -6,7 +6,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, ClipboardList, Printer, QrCode as QrIcon, RefreshCw, X } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { can } from '../../domain/permissions';
-import { formatDate, formatDateTime } from '../../lib/format';
+import { formatDate, formatDateTime, formatPhone } from '../../lib/format';
 import { useAuth } from '../auth/AuthProvider';
 import { useToast } from '../../components/toast';
 import { QrCode } from '../../components/QrCode';
@@ -68,7 +68,7 @@ export function SubmissionsPage() {
             {list.data.map((s) => (
               <tr key={s.id} className="hover:bg-slate-50/60">
                 <td className={`${td} whitespace-nowrap text-xs text-slate-600`}>{formatDateTime(s.created_at)}</td>
-                <td className={td}><div className="font-medium">{s.full_name}</div><div className="text-xs text-slate-500 tabular-nums">{s.phone_normalized}{s.email ? ` · ${s.email}` : ''}</div></td>
+                <td className={td}><div className="font-medium">{s.full_name}</div><div className="text-xs text-slate-500 tabular-nums">{formatPhone(s.phone_normalized)}{s.email ? ` · ${s.email}` : ''}</div></td>
                 <td className={`${td} whitespace-nowrap`}>{s.birth_date ? formatDate(s.birth_date) : '—'}</td>
                 <td className={td}>{s.gender ? GENDER[s.gender] : '—'}</td>
                 <td className={td}>{s.wa_consent ? <Badge tone="success">Setuju</Badge> : <Badge>Tidak</Badge>}</td>

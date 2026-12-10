@@ -85,7 +85,7 @@ export function SalesPage() {
       <div className={`grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6 ${data.isFetching ? 'opacity-70' : ''}`}>
         <StatTile icon={Wallet} tone="emerald" label="Omzet" value={s && formatRupiah(s.revenue)} />
         <StatTile icon={Receipt} label="Transaksi selesai" value={s && formatNumber(s.orders)} hint={s?.cancelled ? `${formatNumber(s.cancelled)} batal` : undefined} />
-        <StatTile icon={BadgeCheck} tone="brand" label="Rata-rata" value={s && formatRupiah(s.avg)} hint="per transaksi" />
+        <StatTile icon={BadgeCheck} tone="navy" label="Rata-rata" value={s && formatRupiah(s.avg)} hint="per transaksi" />
         <StatTile icon={Users} tone="navy" label="Pelanggan" value={s && formatNumber(s.customers)} />
         <StatTile icon={Package} tone="amber" label="Item terjual" value={s && formatNumber(s.items)} hint="tanpa hadiah" />
         <StatTile icon={Percent} label="Diskon" value={s && formatRupiah(s.discount)} />
@@ -106,7 +106,7 @@ export function SalesPage() {
             <MiniTable head={['Produk', 'Qty', 'Omzet']} rows={s.topProducts.slice(0, 10).map((p) => [p.product, formatNumber(p.qty), formatRupiah(p.revenue)])} />
           </Card>
           <Card title="Per hari" hint={`${formatNumber(s.byDay.length)} hari`} className="md:col-span-2 xl:col-span-4">
-            <div className="max-h-72 overflow-auto">
+            <div className="max-h-72 overflow-auto" tabIndex={0} role="region" aria-label="Penjualan per hari">
               <MiniTable head={['Tanggal', 'Transaksi', 'Omzet']} rows={[...s.byDay].reverse().map((d) => [formatDate(d.day), formatNumber(d.orders), formatRupiah(d.revenue)])} />
             </div>
           </Card>

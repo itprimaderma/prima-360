@@ -75,13 +75,27 @@ export function useAnalyses(customerId: string) {
     enabled: !!customerId,
     queryFn: async () => {
       const { data, error } = await supabase.from('skin_analyses')
-        .select(`id, measured_at, linevu_name, linevu_birth_date, linevu_gender, skin_age, skin_type, redness_level, acne_level,
+        .select(`id, measured_at, created_at, customer_id, linevu_name, linevu_birth_date, linevu_gender, skin_age, skin_type, redness_level, acne_level,
                  moisture_total, moisture_t_zone, moisture_u_zone, skin_tone_level, dark_circle_level,
                  skin_metrics(metric, avg_value, age_group_avg, grade, level, photo_path,
                    skin_metric_zones(zone_code, value, age_group_value, skin_tone_index))`)
-        .eq('customer_id', customerId).order('measured_at');
+        .eq('customer_id', customerId).order('measured_at').order('created_at').order('id');
       if (error) throw error;
       return data as unknown as AnalysisRow[];
+    },
+  });
+}
+
+/** Signed URLs (≤ 10 minutes, PRD §7.3) for private photos. */
+export function useSignedUrls(paths: string[]) {
+  return useQuery({
+    queryKey: ['signed', paths],
+    enabled: paths.length > 0,
+    staleTime: 8 * 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.storage.from('skin-photos').createSignedUrls(paths, 600);
+      if (error) throw error;
+      return Object.fromEntries(data.filter((d) => d.signedUrl).map((d) => [d.path!, d.signedUrl]));
     },
   });
 }

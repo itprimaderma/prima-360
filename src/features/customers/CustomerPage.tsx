@@ -4,15 +4,16 @@ import { can } from '../../domain/permissions';
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { BadgeCheck, CalendarPlus, CheckCircle2, CircleDashed, GitMerge, History, LayoutGrid, ScanFace, ShoppingBag, Sparkles, UserRound } from 'lucide-react';
+import { BadgeCheck, CalendarPlus, CheckCircle2, CircleDashed, History, LayoutGrid, Pencil, ScanFace, ShoppingBag, Sparkles, UserRound } from 'lucide-react';
 import { recommendProducts, RFM } from '../../domain/recommend';
 import { latestCheck, useCustomerDetail, useLastOrder, useProductRules, type Detail } from './data';
 import { TimelineTab } from './TimelineTab';
-import { MergeHistory, MergeSheet } from './MergeSheet';
+import { MergeHistory } from './MergeSheet';
+import { EditCustomerSheet } from './EditCustomerSheet';
 import { supabase } from '../../lib/supabase';
 import { Avatar, Badge, Notice, Sheet, Spinner, Tabs, td, th } from '../../components/ui';
 import { FOCUS_CHANNELS } from '../../domain/focus';
-import { formatDate, formatDateTime, formatNumber, formatRupiah } from '../../lib/format';
+import { formatDate, formatDateTime, formatNumber, formatRupiah, formatPhone } from '../../lib/format';
 import { orderStatusLabel } from '../../domain/labels';
 import { GENDER_LABEL, METRIC_LABEL, SKIN_TYPE_LABEL } from '../../domain/skin-labels';
 import { useAuth } from '../auth/AuthProvider';
@@ -36,7 +37,7 @@ export function CustomerPage() {
   const composing = params.get('baru') === '1';
   const setTab = (t: Tab) => setParams(t === 'riwayat' && raw === 'transaksi' ? { tab: t, lihat: 'transaksi' } : { tab: t }, { replace: true });
   const detail = useCustomerDetail(id);
-  const [merging, setMerging] = useState(false);
+  const [editing, setEditing] = useState(false);
 
   if (detail.isLoading) return <Spinner />;
   if (detail.error) return <Notice tone="danger">Gagal memuat: {(detail.error as Error).message}</Notice>;
@@ -51,14 +52,14 @@ export function CustomerPage() {
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-xl font-semibold tracking-tight">{c.display_name}</h1>
-            {stats.member_since && <Badge tone="brand"><BadgeCheck className="size-3.5" aria-hidden />Member sejak {formatDate(stats.member_since)}</Badge>}
+            {stats.member_since && <Badge tone="navy"><BadgeCheck className="size-3.5" aria-hidden />Member sejak {formatDate(stats.member_since)}</Badge>}
             {c.is_store && !stats.member_since && <Badge tone="navy">Pelanggan toko</Badge>}
             {c.rfm_segment && <Badge tone={RFM[c.rfm_segment].tone} title={RFM[c.rfm_segment].hint}>{RFM[c.rfm_segment].label}</Badge>}
             {stats.member_since && (c.data_complete ? <Badge tone="success">Data lengkap</Badge> : <Badge tone="warning">Data belum lengkap</Badge>)}
             {c.do_not_contact && <Badge tone="danger">Jangan dihubungi</Badge>}
           </div>
           <p className="mt-0.5 flex flex-wrap gap-x-3 text-sm text-slate-500">
-            <span className="tabular-nums">{c.phone ?? (c.phone_status === 'masked' ? 'HP tersamar (marketplace)' : 'Tanpa HP')}</span>
+            <span className="tabular-nums">{formatPhone(c.phone) ?? (c.phone_status === 'masked' ? 'HP tersamar (marketplace)' : 'Tanpa HP')}</span>
             {c.gender && <span>{GENDER_LABEL[c.gender]}</span>}
             {c.birth_date && <span>{ageOn(c.birth_date, new Date().toISOString().slice(0, 10))} tahun</span>}
             {detail.data.salesmen[0] && <span>BA utama: {detail.data.salesmen[0].name}</span>}
@@ -66,13 +67,13 @@ export function CustomerPage() {
         </div>
         {canWrite && (
           <div className="flex flex-wrap gap-2">
-            {can(profile?.role, 'customers.merge') && <button className="btn-ghost" onClick={() => setMerging(true)} title="Orang yang sama tercatat dua kali"><GitMerge className="size-4" aria-hidden />Gabungkan</button>}
+            <button className="btn-ghost" onClick={() => setEditing(true)}><Pencil className="size-4" aria-hidden />Ubah data</button>
             <button className="btn-primary" onClick={() => setParams({ tab, baru: '1' }, { replace: true })}>
               <CalendarPlus className="size-4" aria-hidden />Buat follow up
             </button>
           </div>
         )}
-        {merging && <MergeSheet firstId={c.id} onClose={() => setMerging(false)} />}
+        {editing && <EditCustomerSheet customer={c} onClose={() => setEditing(false)} />}
       </header>
 
       <Tabs label="Bagian profil" tabs={TABS} value={tab} onChange={setTab} />
@@ -423,9 +424,10 @@ function Recommendations({ analyses }: { analyses: Parameters<typeof latestCheck
   );
 }
 
-/** C6: what a member's data still misses (entered in Jubelio) and the WhatsApp consent (kept in the app). */
+/** C6: what a member's data still misses (filled in here with "Lengkapi") and the WhatsApp consent (kept in the app). */
 function Completeness({ customer: c }: { customer: Detail['customer'] }) {
   const { profile } = useAuth();
+  const [editing, setEditing] = useState(false);
   const qc = useQueryClient();
   const toast = useToast();
   const consent = useMutation({
@@ -436,12 +438,15 @@ function Completeness({ customer: c }: { customer: Detail['customer'] }) {
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['customer', c.id] }); toast('Persetujuan WhatsApp diperbarui'); },
     onError: (e: Error) => toast(e.message, 'error'),
   });
-  const items: [string, boolean][] = [['Nomor HP valid', c.phone_status === 'valid'], ['Tanggal lahir', !!c.birth_date], ['Jenis kelamin', !!c.gender]];
+  const items: [string, boolean, 'phone' | 'birth_date' | 'gender'][] = [['Nomor HP valid', c.phone_status === 'valid', 'phone'], ['Tanggal lahir', !!c.birth_date, 'birth_date'], ['Jenis kelamin', !!c.gender, 'gender']];
+  const firstMissing = items.find(([, ok]) => !ok)?.[2];
   return (
     <div className="space-y-1.5 rounded-lg bg-slate-50 p-2.5 text-sm">
       <div className="flex items-center justify-between gap-2">
         <span className="font-medium text-slate-700">Kelengkapan data</span>
-        {!c.data_complete && <span className="text-xs text-slate-500">isi di kontak Jubelio atau kirim formulir</span>}
+        {!c.data_complete && firstMissing && can(profile?.role, 'serve') && (
+          <button className="btn-ghost btn-sm" onClick={() => setEditing(true)}><Pencil className="size-3.5 text-navy-600" aria-hidden />Lengkapi</button>
+        )}
       </div>
       <ul className="flex flex-wrap gap-x-3 gap-y-1">
         {items.map(([label, ok]) => (
@@ -455,6 +460,7 @@ function Completeness({ customer: c }: { customer: Detail['customer'] }) {
           onChange={(e) => consent.mutate(e.target.checked)} />
         <span>Setuju dihubungi lewat WhatsApp{c.wa_consent_at && <span className="text-xs text-slate-500"> · sejak {formatDate(c.wa_consent_at)}</span>}</span>
       </label>
+      {editing && <EditCustomerSheet customer={c} focus={firstMissing} onClose={() => setEditing(false)} />}
     </div>
   );
 }

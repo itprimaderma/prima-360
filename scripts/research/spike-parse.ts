@@ -58,8 +58,7 @@ for (const file of files) {
   console.log(`date ${v(data.measuredAt)} | name ${v(data.name)} | ${v(data.gender)} | born ${v(data.birthDate)}`);
   console.log(`skinAge ${v(data.skinAge)} | redness ${v(data.rednessLevel)} acne ${v(data.acneLevel)} | type ${v(data.skinType)} | moisture ${v(data.moistureTotal)}/${v(data.moistureTZone)}/${v(data.moistureUZone)} | tone ${v(data.skinToneLevel)} darkCircle ${v(data.darkCircleLevel)}`);
   for (const m of data.metrics) {
-    const zones = m.zones.map((z) => `${z.zone}=${v(z.value)}/${v(z.ageGroupValue)}${z.skinToneIndex ? `[${v(z.skinToneIndex)}]` : ''}`).join(' ');
-    console.log(`  ${m.metric.padEnd(16)} avg ${v(m.avg)}/${v(m.ageGroupAvg)} ${m.grade ? v(m.grade) : 'lvl ' + v(m.level)} | ${zones}`);
+    console.log(`  ${m.metric.padEnd(16)} avg ${v(m.avg)}/${v(m.ageGroupAvg)} ${m.grade ? v(m.grade) : 'lvl ' + v(m.level)}`);
   }
   for (const p of problems) console.log(`  ! ${p.path}: ${p.message}`);
   all[basename(file)] = data;

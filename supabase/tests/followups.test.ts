@@ -47,7 +47,7 @@ describe.skipIf(!URL_)('follow-ups, dashboard, storage, erasure (local Supabase)
     const { data: q } = await svc.from('customers').insert({ display_name: `Diam Uji ${run}`, phone_status: 'missing', has_linevu: true, do_not_contact: true }).select('id').single();
     quiet = q!.id;
     // skin check 30 days ago, no order since → sales opportunity (FR-D4)
-    await svc.from('skin_analyses').insert({ customer_id: cust, link_status: 'linked', status: 'verified', consent_confirmed: true, measured_at: daysAgo(30), linevu_name: `Fu Uji ${run}`, file_hash: `fu-${run}` });
+    await svc.from('skin_analyses').insert({ customer_id: cust, link_status: 'linked', status: 'verified', consent_confirmed: true, consent_at: new Date().toISOString(), measured_at: daysAgo(30), linevu_name: `Fu Uji ${run}`, file_hash: `fu-${run}` });
   });
 
   afterAll(async () => {

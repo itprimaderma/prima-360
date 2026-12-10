@@ -13,6 +13,9 @@ const env = {
   VITE_SUPABASE_URL: 'http://localhost:4173',
   VITE_SUPABASE_ANON_KEY: s.ANON_KEY,
   SUPABASE_PROXY_TARGET: s.API_URL,
+  // server functions served by `vite preview` (e.g. linevu-save) must use the local stack, never .env's project
+  SUPABASE_URL: s.API_URL,
+  SUPABASE_SERVICE_ROLE_KEY: s.SERVICE_ROLE_KEY,
   E2E_SUPABASE_URL: s.API_URL,
   E2E_SERVICE_KEY: s.SERVICE_ROLE_KEY,
 };

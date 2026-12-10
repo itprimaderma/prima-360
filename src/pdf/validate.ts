@@ -51,17 +51,6 @@ export function validateExtraction(d: LinevuExtraction, today = new Date()): Pro
     };
     check(`${base}.avg`, m.avg);
     check(`${base}.ageGroupAvg`, m.ageGroupAvg);
-    for (const z of m.zones) {
-      check(`${base}.zones.${z.zone}.value`, z.value);
-      check(`${base}.zones.${z.zone}.ageGroupValue`, z.ageGroupValue);
-      if (z.skinToneIndex) check(`${base}.zones.${z.zone}.skinToneIndex`, z.skinToneIndex);
-    }
-    // Avg ≈ mean of zone values (±1)
-    const vals = m.zones.map((z) => z.value.value);
-    if (m.avg.value !== null && vals.every((x) => x !== null)) {
-      const mean = (vals as number[]).reduce((a, b) => a + b, 0) / vals.length;
-      if (Math.abs(mean - m.avg.value) > 1) add(`${base}.avg`, `Avg ${m.avg.value} ≠ rata-rata zona ${mean.toFixed(1)}`);
-    }
     if (m.grade && m.grade.value === null) add(`${base}.grade`, 'grade tidak terbaca');
     if (m.level && m.level.value === null) add(`${base}.level`, 'level tidak terbaca');
   }

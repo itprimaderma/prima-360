@@ -5,7 +5,7 @@ import { createWorker } from 'tesseract.js';
 import { renderPdf, toCanvas } from './node-pdf.ts';
 import { tesseractOcr } from '../../src/pdf/ocr.ts';
 import { extractLinevu } from '../../src/pdf/extract.ts';
-import { RENDER_SCALE } from '../../src/pdf/template.ts';
+import { PAGE_REGIONS, RENDER_SCALE } from '../../src/pdf/template.ts';
 import type { Field, LinevuExtraction } from '../../src/pdf/types.ts';
 
 const golden = JSON.parse(readFileSync('fixtures/golden.json', 'utf8'));
@@ -36,11 +36,6 @@ function pairs(d: LinevuExtraction, g: any): [string, Field<unknown> | null, unk
     out.push([`${m.metric}.avg`, m.avg, gm.avg[0]], [`${m.metric}.ageAvg`, m.ageGroupAvg, gm.avg[1]]);
     if (m.grade) out.push([`${m.metric}.grade`, m.grade, gm.grade]);
     if (m.level) out.push([`${m.metric}.level`, m.level, gm.level]);
-    for (const z of m.zones) {
-      const gz = gm.zones[z.zone];
-      out.push([`${m.metric}.${z.zone}`, z.value, gz[0]], [`${m.metric}.${z.zone}.age`, z.ageGroupValue, gz[1]]);
-      if (z.skinToneIndex) out.push([`${m.metric}.${z.zone}.index`, z.skinToneIndex, gz[2]]);
-    }
   }
   return out;
 }
@@ -48,7 +43,7 @@ function pairs(d: LinevuExtraction, g: any): [string, Field<unknown> | null, unk
 const worker = await createWorker('eng');
 const ocr = tesseractOcr(worker as any, (img) => toCanvas(img).toBuffer('image/png'));
 for (const file of files) {
-  const pages = await renderPdf(`fixtures-private/${file}`, RENDER_SCALE);
+  const pages = await renderPdf(`fixtures-private/${file}`, RENDER_SCALE, PAGE_REGIONS); // same regions as the browser
   const { data } = await extractLinevu(pages, ocr, RENDER_SCALE);
   for (const [path, f, want] of pairs(data, golden[file])) {
     const flagged = !f || f.confidence < 0.7 || f.issues.length > 0;

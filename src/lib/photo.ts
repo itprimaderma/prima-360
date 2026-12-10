@@ -1,6 +1,7 @@
 // Auto-compression for LineVu face photos: smallest acceptable WebP within a byte budget.
-// Spike (Nov 2026): 800 px @ q≈0.6 keeps the pore/wrinkle annotation dots readable at ~25–40 KB,
-// vs ~45–80 KB at the PRD's 1000 px @ 0.8. Below 640 px the annotations start to blur.
+// Spec (fitur-linevu-import §4): longest side 720 px, WebP quality 0.7 — tried first. Smaller settings are only used
+// when a photo exceeds the byte budget (rare) or Storage is filling up. Below 640 px the annotations start to blur.
+// The server re-encodes every photo anyway (spec §6); this keeps uploads small.
 
 export interface PhotoPolicy {
   /** Target size per photo in bytes. */
@@ -13,8 +14,8 @@ export interface PhotoPolicy {
 
 export const PHOTO_POLICY: PhotoPolicy = {
   budgetBytes: 40_000,
-  sides: [800, 640],
-  qualities: [0.75, 0.65, 0.55],
+  sides: [720, 640],
+  qualities: [0.7, 0.6, 0.5],
 };
 
 /** Tighten the budget as Storage fills up (free plan: 1 GB). */

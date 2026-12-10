@@ -9,8 +9,8 @@
 | Penjaga otomatis | `security_report()` + `supabase/tests/security.test.ts` (gagal bila migrasi baru membuka sesuatu) + cek kesehatan harian di GitHub |
 | Aplikasi | Menu, halaman, tombol mengikuti `src/domain/permissions.ts`; keluar otomatis setelah 60 menit tidak aktif (tablet dipakai bergantian); kembali ke tautan setelah login hanya ke alamat di dalam aplikasi |
 | HTTP (netlify.toml) | CSP ketat (tanpa skrip/objek luar, `frame-ancestors 'none'`), HSTS, COOP, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy |
-| Netlify Functions | `admin-users`: super admin; `sync-run`: admin ke atas; fungsi latar sync: HMAC per run (perbandingan waktu-konstan); fungsi terjadwal tidak bisa dipanggil lewat URL |
-| Data pribadi | Developer melihat nomor HP tersamar; log error browser menyamarkan nomor; ekspor tercatat di Audit Log; foto kulit di bucket privat |
+| Netlify Functions | `admin-users`: super admin; `sync-run`: admin ke atas; `linevu-save`: BA ke atas — memvalidasi ulang semua isian, memeriksa tiap foto (≤ 500 KB, tanda tangan & isi benar-benar WebP, ≤ 1000 px) lalu meng-encode ulang dengan sharp dan menyimpannya dengan nama acak; fungsi latar sync: HMAC per run (perbandingan waktu-konstan); fungsi terjadwal tidak bisa dipanggil lewat URL |
+| Data pribadi | Developer melihat nomor HP tersamar; log error browser menyamarkan nomor; ekspor tercatat di Audit Log; PDF LineVu tidak pernah dikirim ke server (dibaca di browser); foto kulit di bucket privat — hanya server yang bisa menaruh foto, pengguna melihatnya lewat signed URL; persetujuan customer wajib dan dicatat waktunya (`consent_at`); tabel kulit hanya bisa diubah lewat fungsi database; hapus pemeriksaan hanya admin (`delete_skin_analysis` menghapus baris dalam satu transaksi, lalu fotonya dihapus; customer tetap) |
 | Rahasia | Hanya di `.env` / Netlify env / GitHub secrets; backup terenkripsi AES-256-GCM; riwayat Git sudah dipindai bersih (Des 2026) |
 | Dependensi | `npm audit`: 0 kerentanan (Des 2026); versi baru dipilih yang sudah beredar ≥ 2 minggu |
 

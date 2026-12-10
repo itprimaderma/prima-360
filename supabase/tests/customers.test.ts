@@ -52,7 +52,7 @@ describe.skipIf(!URL_)('customer list & 360° detail (local Supabase)', () => {
       order(2, 'COMPLETED', 250_000, 'pos', '2026-10-15'),
       order(3, 'CANCELED', 999_000, 'shopee', '2026-11-01'),
     ]);
-    await svc.from('skin_analyses').insert({ customer_id: cid, link_status: 'linked', measured_at: '2026-10-01', linevu_name: NAME, skin_type: 'oily', file_hash: `h-${run}`, consent_confirmed: true, status: 'verified' });
+    await svc.from('skin_analyses').insert({ customer_id: cid, link_status: 'linked', measured_at: '2026-10-01', linevu_name: NAME, skin_type: 'oily', file_hash: `h-${run}`, consent_confirmed: true, consent_at: new Date().toISOString(), status: 'verified' });
     await svc.from('followups').insert({ customer_id: cid, planned_date: '2026-01-02', product_text: 'Serum' }); // overdue
   });
 

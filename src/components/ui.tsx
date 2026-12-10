@@ -7,7 +7,7 @@ type Icon = ComponentType<LucideProps>;
 export function PageHeader({ title, description, actions, icon: IconCmp }: { title: string; description?: ReactNode; actions?: ReactNode; icon?: Icon }) {
   return (
     <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 md:flex-nowrap">
-      <div className="min-w-0 flex-1">
+      <div className="min-w-[12rem] flex-1">
         <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-ink">
           {IconCmp && <IconCmp className="size-5 text-navy-600" aria-hidden />}{title}
         </h1>
@@ -68,9 +68,9 @@ export function StatTile({ label, value, hint, icon: I, tone = 'navy', className
   // compact: small icon next to the label, so five or six tiles fit in a row without wrapping
   return (
     <div className={`card flex min-w-0 flex-col gap-0.5 ${className}`}>
-      <div className="flex items-center gap-1.5 text-xs text-slate-500">
+      <div className="flex items-start gap-1.5 text-xs text-slate-500">
         {I && <span className={`flex size-5 shrink-0 items-center justify-center rounded ${iconCls}`}><I className="size-3.5" aria-hidden /></span>}
-        <span className="truncate">{label}</span>
+        <span className="line-clamp-2 pt-0.5 leading-tight">{label}</span>
       </div>
       <div className="truncate text-xl font-semibold tracking-tight text-ink tabular-nums">{value ?? <Skeleton className="h-7 w-20" />}</div>
       {hint && <div className="line-clamp-2 text-xs text-slate-500">{hint}</div>}
@@ -102,7 +102,8 @@ export function Tabs<T extends string>({ tabs, value, onChange, label }: { tabs:
 
 /** Table shell: rounded card, sticky-looking header, comfortable rows. Use th/td with the exported classes. */
 export function DataTable({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`overflow-x-auto rounded-xl border border-slate-200 bg-white ${className}`}><table className="w-full text-sm">{children}</table></div>;
+  // tabIndex: a table wider than the screen scrolls sideways, so keyboard users must be able to focus it (WCAG 2.1.1)
+  return <div tabIndex={0} className={`overflow-x-auto rounded-xl border border-slate-200 bg-white ${className}`}><table className="w-full text-sm">{children}</table></div>;
 }
 export const th = 'bg-slate-50 px-3 py-2 text-left text-xs font-medium tracking-wide text-slate-500 uppercase';
 export const td = 'border-t border-slate-100 px-3 py-2 align-middle';

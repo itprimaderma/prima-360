@@ -4,7 +4,7 @@ import { can } from '../../domain/permissions';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarClock, Cake, CalendarPlus, HeartHandshake, ListChecks, ScanFace, SkipForward, TrendingDown, Wand2, type LucideIcon, UserRoundPen } from 'lucide-react';
+import { CalendarClock, Cake, CalendarPlus, ChevronDown, HeartHandshake, ListChecks, ScanFace, SkipForward, TrendingDown, Wand2, type LucideIcon, UserRoundPen } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { formatDate, formatRupiah } from '../../lib/format';
 import { Avatar, Badge, EmptyState, Notice, PageHeader, Sheet, Skeleton } from '../../components/ui';
@@ -14,6 +14,8 @@ import { useOpenCustomer } from '../customers/QuickView';
 import { latestCheck, useAnalyses } from '../customers/data';
 import { badMetrics } from '../customers/skin';
 import { FollowupForm, type FollowupPrefill } from '../followups/Followups';
+import { EditCustomerById } from '../customers/EditCustomerSheet';
+import type { Field } from '../customers/editFields';
 
 type Kind = 'birthday' | 'new_member' | 'rule' | 'opportunity' | 'at_risk' | 'complete_data';
 interface Base { customer_id: string; name: string; phone: string | null; do_not_contact: boolean }
@@ -54,6 +56,7 @@ export function TasksPage() {
   const toast = useToast();
   const openCustomer = useOpenCustomer();
   const [compose, setCompose] = useState<{ customer: Base; prefill: FollowupPrefill } | null>(null);
+  const [completing, setCompleting] = useState<{ id: string; focus: Field } | null>(null);
   const t = q.data;
 
   const dismiss = useMutation({
@@ -69,12 +72,15 @@ export function TasksPage() {
   const today = todayWib();
   const when = (d: number) => (d === 0 ? 'hari ini' : d === 1 ? 'besok' : `${d} hari lagi`);
 
-  const actions = (c: Base, prefill: FollowupPrefill, dismissKey?: { kind: Kind; ref: string }) => canWrite && (
+  const actions = (c: Base, prefill: FollowupPrefill, dismissKey?: { kind: Kind; ref: string }, lead?: ReactNode) => canWrite && (
     <div className="flex shrink-0 gap-2">
+      {lead}
       {c.do_not_contact ? <Badge tone="danger">Jangan dihubungi</Badge>
-        : <button className="btn-primary btn-sm" onClick={() => setCompose({ customer: c, prefill })}><CalendarPlus className="size-3.5" aria-hidden />Follow up</button>}
+        : lead ? <button className="btn-ghost btn-sm size-8 px-0 pointer-coarse:size-10" onClick={() => setCompose({ customer: c, prefill })}
+            title="Minta datanya lewat WhatsApp" aria-label="Follow up"><CalendarPlus className="size-3.5" aria-hidden /></button>
+        : <button className="btn-ghost btn-sm" onClick={() => setCompose({ customer: c, prefill })}><CalendarPlus className="size-3.5 text-navy-600" aria-hidden />Follow up</button>}
       {dismissKey && <button className="btn-ghost btn-sm" disabled={dismiss.isPending} title="Lewati tugas ini"
-        onClick={() => dismiss.mutate({ customer_id: c.customer_id, ...dismissKey })} aria-label="Lewati"><SkipForward className="size-3.5" aria-hidden /></button>}
+        onClick={() => dismiss.mutate({ customer_id: c.customer_id, ...dismissKey })} aria-label="Lewati"><SkipForward className="size-3.5 text-slate-500" aria-hidden /></button>}
     </div>
   );
   const who = (c: { customer_id: string; name: string }, sub: ReactNode) => (
@@ -105,14 +111,13 @@ export function TasksPage() {
 
       {t && (
         <div className="columns-1 gap-3 lg:columns-2 2xl:columns-3 [&>*]:mb-3 [&>*]:break-inside-avoid">
-          <TaskGroup icon={CalendarClock} title="Follow up jatuh tempo" items={t.due} render={(f) => (
+          <TaskGroup icon={CalendarClock} title="Follow up jatuh tempo" items={t.due} limit={8} render={(f) => (
             <>
               {who(f, <><span className={f.planned_date < today ? 'font-medium text-red-700' : ''}>{f.planned_date < today ? 'Terlambat · ' : ''}{formatDate(f.planned_date)}</span>{f.product ? ` · ${f.product}` : ''}</>)}
               <Link className="btn-ghost btn-sm" to={`/pelanggan/${f.customer_id}?tab=followup`}>Buka</Link>
             </>
           )} keyOf={(f) => f.id} />
-          <TaskGroup icon={Cake} title="Ulang tahun 7 hari ke depan" items={t.birthdays}
-            empty="Belum ada. Tanggal lahir diisi kasir di kontak Jubelio POS." render={(b) => (
+          <TaskGroup icon={Cake} title="Ulang tahun 7 hari ke depan" items={t.birthdays} render={(b) => (
               <>
                 {who(b, <>Ulang tahun ke-{b.turning} · {when(b.days_until)} ({formatDate(b.next_bday)})</>)}
                 {actions(b, { kind: 'birthday', templateName: 'Ucapan ulang tahun' }, { kind: 'birthday', ref: b.next_bday.slice(0, 4) })}
@@ -144,45 +149,53 @@ export function TasksPage() {
               {actions(r, { kind: 'at_risk', templateName: 'Ajakan cek kulit ulang' }, { kind: 'at_risk', ref: today.slice(0, 7) })}
             </>
           )} keyOf={(r) => r.customer_id} />
-          <TaskGroup icon={UserRoundPen} title="Lengkapi data member" items={t.incomplete}
-            empty="Data member sudah lengkap (HP, tanggal lahir, jenis kelamin)." render={(c) => (
+          <TaskGroup icon={UserRoundPen} title="Lengkapi data member" items={t.incomplete} render={(c) => (
             <>
-              {who(c, <>Belum ada {c.missing.map((m) => MISSING_LABEL[m]).join(', ')}{c.last_at ? ` · belanja ${formatDate(c.last_at)}` : ''}</>)}
-              {actions(c, { kind: 'complete_data', templateName: 'Lengkapi data member' }, { kind: 'complete_data', ref: today.slice(0, 7) })}
+              {who(c, <>{c.last_at ? `Belanja ${formatDate(c.last_at)} · ` : ''}kurang {c.missing.map((m) => MISSING_LABEL[m]).join(', ')}</>)}
+              {actions(c, { kind: 'complete_data', templateName: 'Lengkapi data member' }, { kind: 'complete_data', ref: today.slice(0, 7) },
+                <button className="btn-ghost btn-sm" onClick={() => setCompleting({ id: c.customer_id, focus: c.missing[0] })}>
+                  <UserRoundPen className="size-3.5 text-navy-600" aria-hidden />Lengkapi
+                </button>)}
             </>
           )} keyOf={(c) => c.customer_id} />
         </div>
       )}
+      {t && total > 0 && (() => {
+        const empty = ([[t.due, 'follow up jatuh tempo'], [t.birthdays, 'ulang tahun'], [t.new_members, 'member baru'], [t.rules, 'saran otomatis'],
+          [t.opportunities, 'cek kulit belum belanja'], [t.at_risk, 'perlu perhatian'], [t.incomplete, 'data belum lengkap']] as const)
+          .filter(([xs]) => xs.length === 0).map(([, label]) => label);
+        return empty.length > 0 && <p className="px-1 text-xs text-slate-500">Tidak ada hari ini: {empty.join(' · ')}.</p>;
+      })()}
 
+      {completing && <EditCustomerById customerId={completing.id} focus={completing.focus} onClose={() => setCompleting(null)} />}
       {compose && <ComposeSheet customer={compose.customer} prefill={compose.prefill} onClose={() => setCompose(null)} />}
     </div>
   );
 }
 
-function TaskGroup<T>({ icon: I, title, items, render, keyOf, empty, hint }: {
-  icon: LucideIcon; title: string; items: T[]; render: (x: T) => ReactNode; keyOf: (x: T) => string; empty?: string; hint?: ReactNode;
+function TaskGroup<T>({ icon: I, title, items, render, keyOf, hint, limit = 5 }: {
+  icon: LucideIcon; title: string; items: T[]; render: (x: T) => ReactNode; keyOf: (x: T) => string; hint?: ReactNode; limit?: number;
 }) {
-  if (items.length === 0) {
-    return (
-      <section className="flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm">
-        <I className="size-4 shrink-0 text-slate-400" aria-hidden />
-        <h2 className="font-medium text-slate-700">{title}</h2>
-        <Badge>0</Badge>
-        <span className="min-w-0 flex-1 truncate text-xs text-slate-500" title={empty}>{empty ?? 'Tidak ada.'}</span>
-        {hint && <span className="shrink-0 text-xs">{hint}</span>}
-      </section>
-    );
-  }
+  const [all, setAll] = useState(false);
+  if (items.length === 0) return null; // empty groups are listed in one line under the board
+  const shown = all ? items : items.slice(0, limit);
   return (
     <section className="card space-y-1.5">
       <h2 className="flex items-center gap-2 text-sm font-semibold">
-        <I className="size-4 text-slate-400" aria-hidden />{title}
-        <Badge tone="brand">{items.length}</Badge>
+        <I className="size-4 text-navy-600" aria-hidden />{title}
+        <Badge tone="navy">{items.length}</Badge>
         {hint && <span className="ml-auto text-xs font-normal">{hint}</span>}
       </h2>
       <ul className="divide-y divide-slate-100">
-        {items.map((x) => <li key={keyOf(x)} className="flex items-center gap-3 py-2">{render(x)}</li>)}
+        {shown.map((x) => <li key={keyOf(x)} className="flex items-center gap-3 py-2">{render(x)}</li>)}
       </ul>
+      {items.length > limit && (
+        <button className="flex min-h-9 w-full cursor-pointer items-center justify-center gap-1 rounded-lg text-sm font-medium text-navy-600 hover:bg-slate-50 pointer-coarse:min-h-11"
+          onClick={() => setAll((v) => !v)} aria-expanded={all}>
+          {all ? 'Tampilkan lebih sedikit' : `Lihat semua (${items.length})`}
+          <ChevronDown className={`size-4 transition-transform duration-200 ${all ? 'rotate-180' : ''}`} aria-hidden />
+        </button>
+      )}
     </section>
   );
 }

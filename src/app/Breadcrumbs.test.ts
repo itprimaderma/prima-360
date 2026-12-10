@@ -14,8 +14,10 @@ describe('breadcrumbs', () => {
     expect(crumbsFor('/pelanggan/abc', 'ba').at(-1)).toEqual({ label: 'Profil pelanggan' });
   });
   it('the menu item links to the first page the role may open; unknown paths', () => {
-    expect(crumbsFor('/review', 'developer')[1]).toEqual({ label: 'LineVu', to: '/review' });
-    expect(crumbsFor('/review', 'ba')[1]).toEqual({ label: 'LineVu', to: '/unggah-linevu' });
+    expect(crumbsFor('/review', 'developer')[1]).toEqual({ label: 'Analisis Kulit', to: '/analisis-kulit' });
+    expect(crumbsFor('/review', 'ba')[1]).toEqual({ label: 'Analisis Kulit', to: '/analisis-kulit' });
+    expect(crumbsFor('/analisis-kulit/tambah', 'ba')).toEqual([{ label: 'Ringkasan', to: '/' }, { label: 'Analisis Kulit', to: '/analisis-kulit' }, { label: 'Impor LineVu' }]);
+    expect(crumbsFor('/analisis-kulit/abc', 'ba')).toEqual([{ label: 'Ringkasan', to: '/' }, { label: 'Analisis Kulit', to: '/analisis-kulit' }, { label: 'Hasil analisis kulit' }]);
     expect(crumbsFor('/tidak-ada', 'ba')).toEqual([{ label: 'Ringkasan', to: '/' }, { label: 'Halaman tidak ditemukan' }]);
   });
 });

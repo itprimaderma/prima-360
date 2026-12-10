@@ -1,29 +1,13 @@
 // §6.6 "Analisis Kulit": timeline, progress charts (≥ 2 checks), two-date comparison with photos side by side.
 // Values are shown neutrally (Δ = later − earlier); LineVu's own grade says whether a value is good or bad.
 import { useEffect, useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { supabase } from '../../lib/supabase';
 import { formatDate } from '../../lib/format';
 import { GRADE_LABEL, METRIC_LABEL, SEBUM_LEVEL_LABEL, SKIN_TYPE_LABEL } from '../../domain/skin-labels';
 import { METRICS, type Metric } from '../../pdf/types';
 import { ageOn, badMetrics, compareMetric, groupBySubject, metricOf, metricSeries, trendSeries, type AnalysisRow } from './skin';
-import { useAnalyses } from './data';
+import { useAnalyses, useSignedUrls } from './data';
 export { useAnalyses };
-
-/** Signed URLs (≤ 10 minutes, PRD §7.3) for private photos. */
-function useSignedUrls(paths: string[]) {
-  return useQuery({
-    queryKey: ['signed', paths],
-    enabled: paths.length > 0,
-    staleTime: 8 * 60_000,
-    queryFn: async () => {
-      const { data, error } = await supabase.storage.from('skin-photos').createSignedUrls(paths, 600);
-      if (error) throw error;
-      return Object.fromEntries(data.filter((d) => d.signedUrl).map((d) => [d.path!, d.signedUrl]));
-    },
-  });
-}
 
 const shortDate = (iso: string) => new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: 'short', year: '2-digit' }).format(new Date(iso));
 const COLORS = ['#82663f', '#0f766e', '#7c3aed', '#c2410c'];

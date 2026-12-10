@@ -6,6 +6,11 @@
 [build.environment]
   NODE_VERSION = "22"
 
+# linevu-save re-encodes photos with sharp (native libvips): ship it as a node module, not bundled
+[functions]
+  node_bundler = "esbuild"
+  external_node_modules = ["sharp"]
+
 # SPA routing
 [[redirects]]
   from = "/*"

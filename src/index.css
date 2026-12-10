@@ -6,6 +6,8 @@
  * Brand: coral #FF9D9D (primary) + navy #293681 (secondary). Contrast (WCAG):
  *   navy-700 text on brand-300 6.4:1 · white on navy-600 10.8:1 · brand-700 text on white 5.1:1.
  *   Never white text on brand-300 (2.0:1) and never brand-300 as text/icon colour on white.
+ * Coral means "act here" (primary buttons, brand marks, selection); data and labels such as "Member" use navy
+ *   so they never read as an error next to red status text (UX review, Dec 2026).
  * Neutrals: slate (cool, pairs with navy). Status colours (emerald/amber/red) are never brand colours.
  */
 @theme {
@@ -56,8 +58,8 @@ body {
 @utility btn {
   @apply inline-flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-lg px-3.5 text-sm pointer-coarse:min-h-11 font-medium whitespace-nowrap transition-colors duration-150 select-none disabled:cursor-not-allowed disabled:opacity-50;
 }
-@utility btn-primary { @apply btn bg-brand-300 text-navy-700 shadow-sm hover:bg-brand-400 active:bg-brand-400; }
-@utility btn-secondary { @apply btn bg-navy-600 text-white shadow-sm hover:bg-navy-700; }
+@utility btn-primary { @apply btn bg-brand-300 text-navy-700 shadow-sm hover:bg-brand-400 active:bg-brand-400 disabled:bg-slate-200 disabled:text-slate-600 disabled:shadow-none; }
+@utility btn-secondary { @apply btn bg-navy-600 text-white shadow-sm hover:bg-navy-700 disabled:bg-slate-200 disabled:text-slate-600 disabled:shadow-none; }
 @utility btn-ghost { @apply btn border border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50; }
 @utility btn-danger { @apply btn bg-red-600 text-white shadow-sm hover:bg-red-700; }
 @utility btn-sm { @apply min-h-8 px-2.5 text-xs pointer-coarse:min-h-10; }

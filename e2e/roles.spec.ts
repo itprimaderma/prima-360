@@ -31,7 +31,7 @@ const menu = (page: Page) => page.getByRole('navigation', { name: 'Menu utama' }
 
 test('BA: no sales menu, settings limited to templates, rules and sync', async ({ page }) => {
   await login(page, 'ba');
-  for (const item of ['Tugas Hari Ini', 'Pelanggan', 'Follow Up', 'LineVu', 'Pengaturan']) await expect(menu(page).getByRole('link', { name: item })).toBeVisible();
+  for (const item of ['Tugas Hari Ini', 'Pelanggan', 'Follow Up', 'Analisis Kulit', 'Pengaturan']) await expect(menu(page).getByRole('link', { name: item })).toBeVisible();
   await expect(menu(page).getByRole('link', { name: 'Penjualan' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Kinerja saya' })).toBeVisible();
   await menu(page).getByRole('link', { name: 'Pengaturan' }).click();

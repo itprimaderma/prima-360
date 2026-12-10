@@ -4,7 +4,7 @@ import { useDeferredValue, useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../../lib/supabase';
 import { normalizePhone } from '../../lib/phone';
-import { formatDate } from '../../lib/format';
+import { formatDate, formatPhone } from '../../lib/format';
 import type { Link } from './draft';
 
 interface Candidate {
@@ -93,7 +93,7 @@ export function CustomerLinker({ linevuName, analysisId, allowLater, onChange }:
                 <input type="radio" name={`link-${analysisId ?? 'new'}`} className="size-5" checked={checked} onChange={() => setChoice({ kind: 'existing', c })} />
                 <span className="flex-1">
                   <span className="font-medium">{c.display_name}</span>
-                  <span className="ml-2 text-sm text-slate-600">{c.phone ?? (c.phone_status === 'masked' ? 'HP disamarkan (marketplace)' : 'tanpa HP')}</span>
+                  <span className="ml-2 text-sm text-slate-600">{formatPhone(c.phone) ?? (c.phone_status === 'masked' ? 'HP disamarkan (marketplace)' : 'tanpa HP')}</span>
                   <span className="block text-xs text-slate-500">
                     {[c.has_jubelio && 'Jubelio', c.has_linevu && 'LineVu'].filter(Boolean).join(' + ') || '—'}
                     {' · '}{c.order_count} order{c.last_order_at ? `, terakhir ${formatDate(c.last_order_at)}` : ''}

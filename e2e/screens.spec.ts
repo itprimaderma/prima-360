@@ -30,7 +30,7 @@ const PAGES: [string, string][] = [
   ['tugas', '/tugas'], ['aturan', '/aturan'],
   ['dashboard', '/'], ['pelanggan', '/pelanggan'], ['followup', '/followup'], ['template', '/template'],
   ['sinkronisasi', '/sinkronisasi'], ['pengguna', '/pengguna'], ['penyimpanan', '/penyimpanan'], ['review', '/review'],
-  ['unggah', '/unggah-linevu'], ['kualitas', '/kualitas-data'], ['audit', '/audit'], ['penjualan', '/penjualan'], ['isian', '/isian-qr'], ['produk', '/produk'], ['aktivitas', '/aktivitas-followup'],
+  ['analisis', '/analisis-kulit'], ['impor', '/analisis-kulit/tambah'], ['kualitas', '/kualitas-data'], ['audit', '/audit'], ['penjualan', '/penjualan'], ['isian', '/isian-qr'], ['produk', '/produk'], ['aktivitas', '/aktivitas-followup'],
 ];
 
 for (const [label, width, height] of [['desktop', 1280, 900], ['tablet', 834, 1112], ['phone', 390, 844]] as const) {

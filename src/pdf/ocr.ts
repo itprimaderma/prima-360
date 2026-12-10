@@ -33,17 +33,25 @@ export function tesseractOcr(
   toInput: (img: Img) => unknown,
 ): Ocr {
   let current: OcrMode | null = null;
+  // Calls may overlap (the extractor queues OCR while it renders the next pages); run them one at a time so a
+  // parameter change for one read never lands between another read's setParameters and recognize.
+  let queue: Promise<unknown> = Promise.resolve();
+  const run = async (img: Img, mode: OcrMode): Promise<OcrResult> => {
+    if (mode !== current) {
+      await worker.setParameters({
+        tessedit_char_whitelist: OCR_WHITELIST[mode],
+        tessedit_pageseg_mode: '7', // single text line
+      });
+      current = mode;
+    }
+    const r = await worker.recognize(toInput(img));
+    return { text: r.data.text.trim(), confidence: r.data.confidence / 100 };
+  };
   return {
-    async read(img, mode) {
-      if (mode !== current) {
-        await worker.setParameters({
-          tessedit_char_whitelist: OCR_WHITELIST[mode],
-          tessedit_pageseg_mode: '7', // single text line
-        });
-        current = mode;
-      }
-      const r = await worker.recognize(toInput(img));
-      return { text: r.data.text.trim(), confidence: r.data.confidence / 100 };
+    read(img, mode) {
+      const p = queue.then(() => run(img, mode));
+      queue = p.catch(() => undefined);
+      return p;
     },
   };
 }

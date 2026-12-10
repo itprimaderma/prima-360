@@ -5,6 +5,7 @@ import type { Role } from './username';
 export type Permission =
   | 'serve'          // follow-ups, notes, LineVu review, skip tasks
   | 'linevu.upload'
+  | 'linevu.delete'  // a skin check and its photos (the customer stays)
   | 'team.all'       // every BA's customers and performance (tasks, dashboard)
   | 'customers.merge'
   | 'sales.view'
@@ -20,6 +21,7 @@ export type Permission =
 const MATRIX: Record<Permission, Role[]> = {
   serve: ['ba', 'supervisor', 'admin', 'super_admin'],
   'linevu.upload': ['ba', 'supervisor', 'admin', 'super_admin'],
+  'linevu.delete': ['admin', 'super_admin'],
   'team.all': ['supervisor', 'admin', 'super_admin', 'developer'],
   'customers.merge': ['supervisor', 'admin', 'super_admin'],
   'sales.view': ['supervisor', 'admin', 'super_admin'],

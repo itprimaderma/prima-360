@@ -20,7 +20,8 @@ export const ACTION_LABEL: Record<string, string> = {
   user_create: 'Buat pengguna',
   user_reset_password: 'Reset kata sandi',
   'update:profiles': 'Ubah pengguna',
-  skin_upload: 'Unggah LineVu',
+  skin_upload: 'Impor LineVu',
+  skin_delete: 'Hapus pemeriksaan kulit',
   skin_link: 'Tautkan hasil LineVu',
   skin_reject_candidate: 'Tolak kandidat LineVu',
   'update:match_reviews': 'Review penggabungan',
@@ -28,6 +29,7 @@ export const ACTION_LABEL: Record<string, string> = {
   'insert:customer_merges': 'Gabungkan pelanggan',
   'update:customer_merges': 'Penggabungan diperbarui',
   customer_unmerge: 'Batalkan penggabungan',
+  customer_edit: 'Ubah data pelanggan',
   'delete:customers': 'Hapus pelanggan',
   customer_erase: 'Hapus data pelanggan',
   'export:customers': 'Ekspor CSV pelanggan',
@@ -89,6 +91,10 @@ export function describe(l: Log, staffName: (id: string) => string): React.React
     case 'update:match_reviews': {
       const n = (m.new ?? {}) as Record<string, unknown>;
       return <>Status {String(((m.old ?? {}) as Record<string, unknown>).status)} → {String(n.status)}</>;
+    }
+    case 'customer_edit:customers': {
+      const names: Record<string, string> = { display_name: 'nama', phone: 'no HP', gender: 'jenis kelamin', birth_date: 'tanggal lahir', email: 'email', address_text: 'alamat' };
+      return <>{((m.fields ?? []) as string[]).map((f) => names[f] ?? f).join(', ')} · {cust(l.entity_id)}</>;
     }
     case 'delete:customers': return <>{m.has_jubelio ? 'Jubelio' : ''}{m.has_jubelio && m.has_linevu ? ' + ' : ''}{m.has_linevu ? 'LineVu' : ''}</>;
     case 'customer_erase:customers': return <>{String(m.contacts ?? 0)} kontak, {String(m.orders_anonymised ?? 0)} order dianonimkan, {String(m.analyses ?? 0)} hasil LineVu</>;

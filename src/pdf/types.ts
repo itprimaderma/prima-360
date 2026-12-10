@@ -22,14 +22,6 @@ export interface Field<T> {
   issues: string[];
 }
 
-export interface ZoneValue {
-  zone: string;
-  value: Field<number>;
-  ageGroupValue: Field<number>;
-  /** Skin-tone index printed under the zone label (skin_tone only). */
-  skinToneIndex?: Field<number>;
-}
-
 export interface MetricResult {
   metric: Metric;
   avg: Field<number>;
@@ -38,7 +30,7 @@ export interface MetricResult {
   grade: Field<Grade> | null;
   /** Sebum level 1 (Dry) … 5 (Oily). */
   level: Field<number> | null;
-  zones: ZoneValue[];
+  // Per-zone values are deliberately not read or stored (spec §7).
 }
 
 export interface LinevuExtraction {
